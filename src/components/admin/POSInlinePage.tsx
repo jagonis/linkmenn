@@ -48,6 +48,7 @@ interface Line {
   rate: number;
   discount_pct: number;
   vat: boolean;
+  rate_custom: boolean; // true when user manually overrode the rate
 }
 
 const blankLine = (): Line => ({
@@ -61,6 +62,7 @@ const blankLine = (): Line => ({
   rate: 0,
   discount_pct: 0,
   vat: true,
+  rate_custom: false,
 });
 
 const lineNet = (l: Line) => Math.max(0, l.qty * l.rate * (1 - l.discount_pct / 100));
