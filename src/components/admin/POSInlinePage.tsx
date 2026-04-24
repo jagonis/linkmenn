@@ -521,6 +521,11 @@ const POSInlinePage = () => {
 
                 {l.medicine && (
                   <>
+                    {getBreakdown(l.medicine) && (
+                      <div className="text-[11px] text-muted-foreground bg-muted/40 rounded px-2 py-1">
+                        📦 {getBreakdown(l.medicine)}
+                      </div>
+                    )}
                     {l.batches.length > 0 && (
                       <select
                         value={l.batch_id ?? ""}
@@ -534,7 +539,7 @@ const POSInlinePage = () => {
                         ))}
                       </select>
                     )}
-                    <div className="grid grid-cols-3 gap-2">
+                    <div className="grid grid-cols-4 gap-2">
                       <label className="block">
                         <span className="text-[10px] uppercase text-muted-foreground">Qty</span>
                         <input
@@ -547,14 +552,32 @@ const POSInlinePage = () => {
                         />
                       </label>
                       <label className="block">
-                        <span className="text-[10px] uppercase text-muted-foreground">Rate</span>
+                        <span className="text-[10px] uppercase text-muted-foreground">Unit</span>
+                        {getUnitOptions(l.medicine).length > 1 ? (
+                          <select
+                            value={l.unit}
+                            onChange={(e) => changeUnit(l.uid, e.target.value)}
+                            className="w-full bg-background border border-border rounded px-1 py-1.5 text-xs"
+                          >
+                            {getUnitOptions(l.medicine).map((o) => (
+                              <option key={o.unit} value={o.unit}>
+                                {o.unit}{o.pieces && o.pieces > 1 ? ` ×${o.pieces}` : ""}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <div className="w-full bg-background border border-border rounded px-2 py-1.5 text-xs text-muted-foreground text-center">{l.unit}</div>
+                        )}
+                      </label>
+                      <label className="block">
+                        <span className="text-[10px] uppercase text-muted-foreground">Rate{l.rate_custom ? " ✎" : ""}</span>
                         <input
                           type="number"
                           inputMode="decimal"
                           min={0}
                           value={l.rate || ""}
-                          onChange={(e) => updateLine(l.uid, { rate: Math.max(0, parseFloat(e.target.value) || 0) })}
-                          className="w-full bg-background border border-border rounded px-2 py-1.5 text-right text-sm tabular-nums"
+                          onChange={(e) => updateLine(l.uid, { rate: Math.max(0, parseFloat(e.target.value) || 0), rate_custom: true })}
+                          className={`w-full bg-background border rounded px-2 py-1.5 text-right text-sm tabular-nums ${l.rate_custom ? "border-primary text-primary font-semibold" : "border-border"}`}
                         />
                       </label>
                       <label className="block">
