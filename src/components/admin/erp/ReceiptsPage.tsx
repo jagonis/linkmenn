@@ -57,14 +57,14 @@ const ReceiptsPage = () => {
       const { data: j, error: je } = await supabase.from("journals").insert({
         voucher_type: "receipt", voucher_number: vno as any, voucher_date: v.voucher_date,
         party_name: v.party_name, narration: v.narration, reference: v.reference,
-        status: "posted", total_amount: v.amount,
-      }).select("id").single();
+        status: "posted", total_amount: Number(v.amount),
+      } as any).select("id").single();
       if (je) throw je;
 
       const { error: le } = await supabase.from("journal_lines").insert([
-        { journal_id: j.id, account_id: cashAcc.id, account_name: cashAcc.name, account_type: "asset", debit: v.amount, credit: 0, entry_date: v.voucher_date, narration: `Receipt from ${v.party_name}` },
-        { journal_id: j.id, account_id: arAcc.id, account_name: arAcc.name, account_type: "asset", debit: 0, credit: v.amount, entry_date: v.voucher_date, narration: `Settle A/R for ${v.party_name}` },
-      ]);
+        { journal_id: j.id, account_id: cashAcc.id, account_name: cashAcc.name, account_type: "asset", debit: Number(v.amount), credit: 0, entry_date: v.voucher_date, narration: `Receipt from ${v.party_name}` },
+        { journal_id: j.id, account_id: arAcc.id, account_name: arAcc.name, account_type: "asset", debit: 0, credit: Number(v.amount), entry_date: v.voucher_date, narration: `Settle A/R for ${v.party_name}` },
+      ] as any);
       if (le) throw le;
 
       toast.success(`Receipt ${vno} posted`);

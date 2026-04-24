@@ -57,10 +57,10 @@ const EmployeesPage = () => {
   const openEdit = (e: any) => { setEditing(e); form.reset(e); setOpen(true); };
 
   const onSubmit = async (v: Vals) => {
-    const payload = { ...v, email: v.email || null };
+    const payload = { ...v, email: v.email || null } as any;
     const { error } = editing
       ? await supabase.from("employees").update(payload).eq("id", editing.id)
-      : await supabase.from("employees").insert([payload as any]);
+      : await supabase.from("employees").insert([payload]);
     if (error) return toast.error(error.message);
     toast.success(editing ? "Updated" : "Added");
     setOpen(false); load();

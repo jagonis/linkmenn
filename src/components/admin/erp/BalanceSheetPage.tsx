@@ -30,7 +30,7 @@ const BalanceSheetPage = () => {
   }, [asOf]);
 
   const sections = useMemo(() => {
-    const groups: Record<string, any[]> = { asset: [], liability: [], equity: [], revenue: [], expense: [] };
+    const groups: { asset: any[]; liability: any[]; equity: any[]; revenue: any[]; expense: any[] } = { asset: [], liability: [], equity: [], revenue: [], expense: [] };
     accounts.forEach(a => {
       const t = acctTypeFromCode(a.code);
       const x = agg[a.id] || { debit: 0, credit: 0 };
