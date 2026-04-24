@@ -362,6 +362,11 @@ const POSInlinePage = () => {
                         }}
                         className="w-full bg-transparent outline-none text-sm py-0.5"
                       />
+                      {l.medicine && getBreakdown(l.medicine) && (
+                        <div className="text-[10px] text-muted-foreground mt-0.5 truncate">
+                          📦 {getBreakdown(l.medicine)}
+                        </div>
+                      )}
                       {results.length > 0 && (
                         <div className="absolute z-30 left-0 right-0 top-full mt-0.5 bg-popover border border-border rounded shadow-lg max-h-72 overflow-auto">
                           {results.map((m) => (
