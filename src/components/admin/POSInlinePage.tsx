@@ -8,6 +8,12 @@ import { Trash2, Search, Printer, Loader2 } from "lucide-react";
 
 /** Tally-style inline POS — full-grid line entry, sidebar totals, single-screen payment. */
 
+interface UnitPriceEntry {
+  unit: string;
+  price: number;
+  pieces?: number; // pieces in this unit (e.g. 1 pack = 30)
+}
+
 interface MedLite {
   id: string;
   name: string;
@@ -15,8 +21,12 @@ interface MedLite {
   brand: string | null;
   barcode: string | null;
   price: number;
+  wholesale_price: number | null;
   stock: number | null;
   unit: string | null;
+  unit_description: string | null;
+  pieces_per_unit: number | null;
+  unit_prices: UnitPriceEntry[] | null;
   vat_applicable: boolean | null;
 }
 
