@@ -45,6 +45,19 @@ import TaxRatesPage from "@/components/admin/erp/TaxRatesPage";
 import FiscalYearsPage from "@/components/admin/erp/FiscalYearsPage";
 import InventoryItemsPage from "@/components/admin/erp/InventoryItemsPage";
 import StubPage from "@/components/admin/erp/StubPage";
+import StockMovementPage from "@/components/admin/erp/StockMovementPage";
+import ProfitLossPage from "@/components/admin/erp/ProfitLossPage";
+import BalanceSheetPage from "@/components/admin/erp/BalanceSheetPage";
+import CashFlowPage from "@/components/admin/erp/CashFlowPage";
+import AgedDebtorsPage from "@/components/admin/erp/AgedDebtorsPage";
+import VatReturnsPage from "@/components/admin/erp/VatReturnsPage";
+import ReceiptsPage from "@/components/admin/erp/ReceiptsPage";
+import PaymentsPage from "@/components/admin/erp/PaymentsPage";
+import BillsPage from "@/components/admin/erp/BillsPage";
+import CompanyInfoPage from "@/components/admin/erp/CompanyInfoPage";
+import UsersRolesPage from "@/components/admin/erp/UsersRolesPage";
+import EmployeesPage from "@/components/admin/erp/EmployeesPage";
+import PayRunsPage from "@/components/admin/erp/PayRunsPage";
 
 const DashboardOverview = () => {
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
@@ -343,28 +356,28 @@ const AdminDashboard = () => {
     // ERP - Sales
     if (path === "/admin/invoices") return <InvoicePage />;
     if (path === "/admin/customers") return <PartiesPage />;
-    if (path === "/admin/receipts") return <StubPage title="Receipts" description="Record customer payments against invoices." />;
+    if (path === "/admin/receipts") return <ReceiptsPage />;
     // ERP - Purchases
-    if (path === "/admin/bills") return <StubPage title="Bills" description="Supplier bills and purchase invoices." />;
-    if (path === "/admin/payments") return <StubPage title="Payments" description="Outgoing payments to suppliers." />;
+    if (path === "/admin/bills") return <BillsPage />;
+    if (path === "/admin/payments") return <PaymentsPage />;
     // ERP - Inventory
     if (path === "/admin/items") return <InventoryItemsPage />;
-    if (path === "/admin/stock-movement") return <StubPage title="Stock Movement" description="Track inventory in/out across batches." />;
+    if (path === "/admin/stock-movement") return <StockMovementPage />;
     // ERP - Payroll
-    if (path === "/admin/employees") return <StubPage title="Employees" description="Manage employee records and salaries." />;
-    if (path === "/admin/payruns") return <StubPage title="Pay Runs" description="Process monthly payroll, PAYE, NSSF." />;
+    if (path === "/admin/employees") return <EmployeesPage />;
+    if (path === "/admin/payruns") return <PayRunsPage />;
     // ERP - Tax
     if (path === "/admin/tax-rates") return <TaxRatesPage />;
-    if (path === "/admin/vat-returns") return <StubPage title="VAT Returns" description="Generate URA-compliant VAT return summaries." />;
+    if (path === "/admin/vat-returns") return <VatReturnsPage />;
     // ERP - Reports
-    if (path === "/admin/pnl") return <StubPage title="Profit & Loss" description="Income statement for the selected period." />;
-    if (path === "/admin/balance-sheet") return <StubPage title="Balance Sheet" description="Assets, Liabilities and Equity snapshot." />;
-    if (path === "/admin/cash-flow") return <StubPage title="Cash Flow" description="Operating, investing and financing activities." />;
-    if (path === "/admin/aged-debtors") return <StubPage title="Aged Debtors" description="Outstanding receivables aging buckets." />;
+    if (path === "/admin/pnl") return <ProfitLossPage />;
+    if (path === "/admin/balance-sheet") return <BalanceSheetPage />;
+    if (path === "/admin/cash-flow") return <CashFlowPage />;
+    if (path === "/admin/aged-debtors") return <AgedDebtorsPage />;
     // ERP - Settings
     if (path === "/admin/fiscal-year") return <FiscalYearsPage />;
-    if (path === "/admin/company") return <StubPage title="Company Info" description="Company legal name, address, VAT number." />;
-    if (path === "/admin/users") return <StubPage title="Users & Roles" description="Manage user accounts and role assignments." />;
+    if (path === "/admin/company") return <CompanyInfoPage />;
+    if (path === "/admin/users") return <UsersRolesPage />;
 
     if (path === "/admin") return <ErpDashboard />;
     return <DashboardOverview />;
