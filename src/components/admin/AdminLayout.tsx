@@ -18,6 +18,7 @@ import FunctionBar from "@/components/admin/FunctionBar";
 import HelpDialog from "@/components/admin/HelpDialog";
 import MedicineSearchPalette from "@/components/admin/MedicineSearchPalette";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
+import { useEnterAsTab } from "@/hooks/useEnterAsTab";
 
 type NavItem = { label: string; icon: any; path: string };
 type NavGroup = { label: string; items: NavItem[] };
@@ -114,6 +115,8 @@ const AdminLayout = ({ children, title, subtitle, actions }: AdminLayoutProps) =
     if (document.fullscreenElement) document.exitFullscreen();
     else document.documentElement.requestFullscreen();
   };
+
+  useEnterAsTab(true);
 
   useKeyboardShortcuts({
     F1: { type: "callback", fn: () => setHelpOpen(true) },
