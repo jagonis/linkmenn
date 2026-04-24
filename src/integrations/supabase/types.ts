@@ -375,6 +375,75 @@ export type Database = {
           },
         ]
       }
+      employees: {
+        Row: {
+          allowances: number
+          bank_account: string | null
+          bank_name: string | null
+          basic_salary: number
+          company_id: string
+          created_at: string
+          department: string | null
+          email: string | null
+          employee_code: string
+          full_name: string
+          hire_date: string
+          id: string
+          is_active: boolean
+          job_title: string | null
+          national_id: string | null
+          notes: string | null
+          nssf_number: string | null
+          phone: string | null
+          tin: string | null
+          updated_at: string
+        }
+        Insert: {
+          allowances?: number
+          bank_account?: string | null
+          bank_name?: string | null
+          basic_salary?: number
+          company_id?: string
+          created_at?: string
+          department?: string | null
+          email?: string | null
+          employee_code: string
+          full_name: string
+          hire_date?: string
+          id?: string
+          is_active?: boolean
+          job_title?: string | null
+          national_id?: string | null
+          notes?: string | null
+          nssf_number?: string | null
+          phone?: string | null
+          tin?: string | null
+          updated_at?: string
+        }
+        Update: {
+          allowances?: number
+          bank_account?: string | null
+          bank_name?: string | null
+          basic_salary?: number
+          company_id?: string
+          created_at?: string
+          department?: string | null
+          email?: string | null
+          employee_code?: string
+          full_name?: string
+          hire_date?: string
+          id?: string
+          is_active?: boolean
+          job_title?: string | null
+          national_id?: string | null
+          notes?: string | null
+          nssf_number?: string | null
+          phone?: string | null
+          tin?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       fiscal_years: {
         Row: {
           company_id: string
@@ -1246,6 +1315,123 @@ export type Database = {
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pay_runs: {
+        Row: {
+          company_id: string
+          created_at: string
+          id: string
+          journal_id: string | null
+          notes: string | null
+          pay_date: string
+          period_end: string
+          period_start: string
+          run_number: string
+          status: string
+          total_gross: number
+          total_net: number
+          total_nssf: number
+          total_paye: number
+          updated_at: string
+        }
+        Insert: {
+          company_id?: string
+          created_at?: string
+          id?: string
+          journal_id?: string | null
+          notes?: string | null
+          pay_date?: string
+          period_end: string
+          period_start: string
+          run_number: string
+          status?: string
+          total_gross?: number
+          total_net?: number
+          total_nssf?: number
+          total_paye?: number
+          updated_at?: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          id?: string
+          journal_id?: string | null
+          notes?: string | null
+          pay_date?: string
+          period_end?: string
+          period_start?: string
+          run_number?: string
+          status?: string
+          total_gross?: number
+          total_net?: number
+          total_nssf?: number
+          total_paye?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      payslips: {
+        Row: {
+          allowances: number
+          basic: number
+          created_at: string
+          employee_id: string
+          gross: number
+          id: string
+          net_pay: number
+          notes: string | null
+          nssf_employee: number
+          nssf_employer: number
+          other_deductions: number
+          pay_run_id: string
+          paye: number
+        }
+        Insert: {
+          allowances?: number
+          basic?: number
+          created_at?: string
+          employee_id: string
+          gross?: number
+          id?: string
+          net_pay?: number
+          notes?: string | null
+          nssf_employee?: number
+          nssf_employer?: number
+          other_deductions?: number
+          pay_run_id: string
+          paye?: number
+        }
+        Update: {
+          allowances?: number
+          basic?: number
+          created_at?: string
+          employee_id?: string
+          gross?: number
+          id?: string
+          net_pay?: number
+          notes?: string | null
+          nssf_employee?: number
+          nssf_employer?: number
+          other_deductions?: number
+          pay_run_id?: string
+          paye?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payslips_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payslips_pay_run_id_fkey"
+            columns: ["pay_run_id"]
+            isOneToOne: false
+            referencedRelation: "pay_runs"
             referencedColumns: ["id"]
           },
         ]
