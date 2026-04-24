@@ -8,6 +8,12 @@ import { Trash2, Search, Printer, Loader2 } from "lucide-react";
 
 /** Tally-style inline POS — full-grid line entry, sidebar totals, single-screen payment. */
 
+interface UnitPriceEntry {
+  unit: string;
+  price: number;
+  pieces?: number; // pieces in this unit (e.g. 1 pack = 30)
+}
+
 interface MedLite {
   id: string;
   name: string;
@@ -15,8 +21,12 @@ interface MedLite {
   brand: string | null;
   barcode: string | null;
   price: number;
+  wholesale_price: number | null;
   stock: number | null;
   unit: string | null;
+  unit_description: string | null;
+  pieces_per_unit: number | null;
+  unit_prices: UnitPriceEntry[] | null;
   vat_applicable: boolean | null;
 }
 
@@ -38,6 +48,7 @@ interface Line {
   rate: number;
   discount_pct: number;
   vat: boolean;
+  rate_custom: boolean; // true when user manually overrode the rate
 }
 
 const blankLine = (): Line => ({
@@ -51,11 +62,45 @@ const blankLine = (): Line => ({
   rate: 0,
   discount_pct: 0,
   vat: true,
+  rate_custom: false,
 });
 
 const lineNet = (l: Line) => Math.max(0, l.qty * l.rate * (1 - l.discount_pct / 100));
 const lineVat = (l: Line) => (l.vat ? lineNet(l) * (VAT_RATE / 100) : 0);
 const lineTotal = (l: Line) => lineNet(l) + lineVat(l);
+
+/** Build the unit options for a medicine: base unit + any unit_prices entries. */
+const getUnitOptions = (m: MedLite | null): UnitPriceEntry[] => {
+  if (!m) return [];
+  const base: UnitPriceEntry = { unit: m.unit ?? "pc", price: Number(m.price) || 0, pieces: 1 };
+  const extras = Array.isArray(m.unit_prices) ? m.unit_prices.filter((u) => u && u.unit) : [];
+  // dedupe by unit name (base wins)
+  const seen = new Set([base.unit.toLowerCase()]);
+  const out = [base];
+  for (const e of extras) {
+    const key = e.unit.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ unit: e.unit, price: Number(e.price) || 0, pieces: Number(e.pieces) || undefined });
+  }
+  return out;
+};
+
+/** Human-readable breakdown e.g. "1 pack = 3 strips = 30 tabs". */
+const getBreakdown = (m: MedLite | null): string | null => {
+  if (!m) return null;
+  if (m.unit_description && m.unit_description.trim()) return m.unit_description.trim();
+  const opts = getUnitOptions(m).filter((o) => o.pieces && o.pieces > 1);
+  if (opts.length === 0 && (m.pieces_per_unit ?? 1) <= 1) return null;
+  const base = m.unit ?? "pc";
+  const parts = opts
+    .sort((a, b) => (b.pieces ?? 1) - (a.pieces ?? 1))
+    .map((o) => `1 ${o.unit} = ${o.pieces} ${base}`);
+  if (parts.length === 0 && m.pieces_per_unit && m.pieces_per_unit > 1) {
+    parts.push(`1 ${base} = ${m.pieces_per_unit} pcs`);
+  }
+  return parts.join(" · ");
+};
 
 const POSInlinePage = () => {
   const [lines, setLines] = useState<Line[]>([blankLine()]);
@@ -105,11 +150,11 @@ const POSInlinePage = () => {
     debounceMap.current[uid] = window.setTimeout(async () => {
       const { data } = await supabase
         .from("medicines")
-        .select("id,name,generic_name,brand,barcode,price,stock,unit,vat_applicable")
+        .select("id,name,generic_name,brand,barcode,price,wholesale_price,stock,unit,unit_description,pieces_per_unit,unit_prices,vat_applicable")
         .eq("is_active", true)
         .or(`name.ilike.%${q}%,generic_name.ilike.%${q}%,brand.ilike.%${q}%,barcode.ilike.%${q}%`)
         .limit(8);
-      setSearchResults((r) => ({ ...r, [uid]: (data as MedLite[]) ?? [] }));
+      setSearchResults((r) => ({ ...r, [uid]: (data as unknown as MedLite[]) ?? [] }));
     }, 150);
   }, []);
 
@@ -130,8 +175,19 @@ const POSInlinePage = () => {
       vat: m.vat_applicable ?? true,
       batches: bs,
       batch_id: bs[0]?.id ?? null,
+      rate_custom: false,
     });
     setSearchResults((r) => ({ ...r, [uid]: [] }));
+  };
+
+  /** Switch unit on a line — auto-applies that unit's price unless user has set a custom rate. */
+  const changeUnit = (uid: string, unit: string) => {
+    setLines((ls) => ls.map((l) => {
+      if (l.uid !== uid || !l.medicine) return l;
+      const opt = getUnitOptions(l.medicine).find((o) => o.unit === unit);
+      const newRate = opt && !l.rate_custom ? opt.price : l.rate;
+      return { ...l, unit, rate: newRate };
+    }));
   };
 
   // Ctrl+Enter posts the sale
@@ -165,7 +221,15 @@ const POSInlinePage = () => {
       toast.error("Tendered amount is less than grand total");
       return;
     }
-    // Pre-flight: verify each medicine has enough batched stock (FEFO source)
+    // Helper: pieces-per-selected-unit for a line
+    const piecesFor = (l: Line): number => {
+      if (!l.medicine) return 1;
+      const opt = getUnitOptions(l.medicine).find((o) => o.unit === l.unit);
+      const p = opt?.pieces ?? (l.unit === (l.medicine.unit ?? "pc") ? 1 : (l.medicine.pieces_per_unit ?? 1));
+      return Math.max(1, Number(p) || 1);
+    };
+
+    // Pre-flight: verify each medicine has enough batched stock (in PIECES, since FEFO deducts pieces)
     const medIds = Array.from(new Set(valid.map((l) => l.medicine!.id)));
     const { data: batchRows, error: batchErr } = await supabase
       .from("medicine_batches")
@@ -178,12 +242,15 @@ const POSInlinePage = () => {
       stockByMed[b.medicine_id as string] = (stockByMed[b.medicine_id as string] ?? 0) + (b.qty_remaining ?? 0);
     }
     const needed: Record<string, number> = {};
-    for (const l of valid) needed[l.medicine!.id] = (needed[l.medicine!.id] ?? 0) + l.qty;
+    for (const l of valid) {
+      const piecesNeeded = l.qty * piecesFor(l);
+      needed[l.medicine!.id] = (needed[l.medicine!.id] ?? 0) + piecesNeeded;
+    }
     const shortages = Object.entries(needed)
       .filter(([id, qty]) => (stockByMed[id] ?? 0) < qty)
       .map(([id, qty]) => {
         const name = valid.find((l) => l.medicine!.id === id)?.medicine?.name ?? "item";
-        return `${name}: need ${qty}, have ${stockByMed[id] ?? 0}`;
+        return `${name}: need ${qty} pcs, have ${stockByMed[id] ?? 0}`;
       });
     if (shortages.length > 0) {
       toast.error("Insufficient batched stock — record a GRN first.\n" + shortages.join("\n"));
@@ -208,12 +275,19 @@ const POSInlinePage = () => {
         customerId = created?.id ?? null;
       }
 
-      const sale_lines = valid.map((l) => ({
-        medicine_id: l.medicine!.id,
-        qty: l.qty,
-        rate: l.rate,
-        discount: l.qty * l.rate * (l.discount_pct / 100),
-      }));
+      // Send qty in PIECES & rate per piece — revenue (qty*rate) stays the same as displayed.
+      const sale_lines = valid.map((l) => {
+        const pieces = piecesFor(l);
+        const totalPieces = l.qty * pieces;
+        const ratePerPiece = pieces > 0 ? l.rate / pieces : l.rate;
+        return {
+          medicine_id: l.medicine!.id,
+          qty: totalPieces,
+          rate: ratePerPiece,
+          discount: l.qty * l.rate * (l.discount_pct / 100),
+        };
+      });
+
 
       const { data, error } = await supabase.rpc("post_sale_voucher", {
         p_sale_lines: sale_lines,
@@ -288,6 +362,11 @@ const POSInlinePage = () => {
                         }}
                         className="w-full bg-transparent outline-none text-sm py-0.5"
                       />
+                      {l.medicine && getBreakdown(l.medicine) && (
+                        <div className="text-[10px] text-muted-foreground mt-0.5 truncate">
+                          📦 {getBreakdown(l.medicine)}
+                        </div>
+                      )}
                       {results.length > 0 && (
                         <div className="absolute z-30 left-0 right-0 top-full mt-0.5 bg-popover border border-border rounded shadow-lg max-h-72 overflow-auto">
                           {results.map((m) => (
@@ -332,14 +411,32 @@ const POSInlinePage = () => {
                         className="w-full bg-transparent outline-none text-right text-sm tabular-nums"
                       />
                     </td>
-                    <td className="px-2 py-1.5 text-xs text-muted-foreground">{l.unit}</td>
+                    <td className="px-2 py-1.5">
+                      {l.medicine && getUnitOptions(l.medicine).length > 1 ? (
+                        <select
+                          value={l.unit}
+                          onChange={(e) => changeUnit(l.uid, e.target.value)}
+                          className="w-full bg-transparent outline-none text-xs border-b border-transparent focus:border-primary"
+                          title="Switch unit — auto-applies that unit's price"
+                        >
+                          {getUnitOptions(l.medicine).map((o) => (
+                            <option key={o.unit} value={o.unit}>
+                              {o.unit}{o.pieces && o.pieces > 1 ? ` (${o.pieces})` : ""}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">{l.unit}</span>
+                      )}
+                    </td>
                     <td className="px-2 py-1.5">
                       <input
                         type="number"
                         min={0}
                         value={l.rate || ""}
-                        onChange={(e) => updateLine(l.uid, { rate: Math.max(0, parseFloat(e.target.value) || 0) })}
-                        className="w-full bg-transparent outline-none text-right text-sm tabular-nums"
+                        onChange={(e) => updateLine(l.uid, { rate: Math.max(0, parseFloat(e.target.value) || 0), rate_custom: true })}
+                        title={l.rate_custom ? "Custom price (overridden)" : "Default price — type to override"}
+                        className={`w-full bg-transparent outline-none text-right text-sm tabular-nums ${l.rate_custom ? "text-primary font-semibold" : ""}`}
                       />
                     </td>
                     <td className="px-2 py-1.5">
@@ -424,6 +521,11 @@ const POSInlinePage = () => {
 
                 {l.medicine && (
                   <>
+                    {getBreakdown(l.medicine) && (
+                      <div className="text-[11px] text-muted-foreground bg-muted/40 rounded px-2 py-1">
+                        📦 {getBreakdown(l.medicine)}
+                      </div>
+                    )}
                     {l.batches.length > 0 && (
                       <select
                         value={l.batch_id ?? ""}
@@ -437,7 +539,7 @@ const POSInlinePage = () => {
                         ))}
                       </select>
                     )}
-                    <div className="grid grid-cols-3 gap-2">
+                    <div className="grid grid-cols-4 gap-2">
                       <label className="block">
                         <span className="text-[10px] uppercase text-muted-foreground">Qty</span>
                         <input
@@ -450,14 +552,32 @@ const POSInlinePage = () => {
                         />
                       </label>
                       <label className="block">
-                        <span className="text-[10px] uppercase text-muted-foreground">Rate</span>
+                        <span className="text-[10px] uppercase text-muted-foreground">Unit</span>
+                        {getUnitOptions(l.medicine).length > 1 ? (
+                          <select
+                            value={l.unit}
+                            onChange={(e) => changeUnit(l.uid, e.target.value)}
+                            className="w-full bg-background border border-border rounded px-1 py-1.5 text-xs"
+                          >
+                            {getUnitOptions(l.medicine).map((o) => (
+                              <option key={o.unit} value={o.unit}>
+                                {o.unit}{o.pieces && o.pieces > 1 ? ` ×${o.pieces}` : ""}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <div className="w-full bg-background border border-border rounded px-2 py-1.5 text-xs text-muted-foreground text-center">{l.unit}</div>
+                        )}
+                      </label>
+                      <label className="block">
+                        <span className="text-[10px] uppercase text-muted-foreground">Rate{l.rate_custom ? " ✎" : ""}</span>
                         <input
                           type="number"
                           inputMode="decimal"
                           min={0}
                           value={l.rate || ""}
-                          onChange={(e) => updateLine(l.uid, { rate: Math.max(0, parseFloat(e.target.value) || 0) })}
-                          className="w-full bg-background border border-border rounded px-2 py-1.5 text-right text-sm tabular-nums"
+                          onChange={(e) => updateLine(l.uid, { rate: Math.max(0, parseFloat(e.target.value) || 0), rate_custom: true })}
+                          className={`w-full bg-background border rounded px-2 py-1.5 text-right text-sm tabular-nums ${l.rate_custom ? "border-primary text-primary font-semibold" : "border-border"}`}
                         />
                       </label>
                       <label className="block">
