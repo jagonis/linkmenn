@@ -13,7 +13,7 @@ const ResearchSection = () => (
             Evidence-led Product Development & Public Health Impact
           </h2>
           <p className="text-muted-foreground leading-relaxed mb-8">
-            At Marvid Pharmacy Limited, we leverage clinical research and scientific innovation to develop high-quality pharmaceutical solutions, focusing on malaria treatment, disease prevention, and improving overall public health outcomes. Our research is guided by real-world evidence, ensuring that our products are both effective and safe for the communities we serve.
+            At Maridallah Pharmacy Limited, we leverage clinical research and scientific innovation to develop high-quality pharmaceutical solutions, focusing on malaria treatment, disease prevention, and improving overall public health outcomes. Our research is guided by real-world evidence, ensuring that our products are both effective and safe for the communities we serve.
           </p>
 
           <div className="space-y-4">

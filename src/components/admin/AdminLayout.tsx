@@ -18,6 +18,7 @@ import FunctionBar from "@/components/admin/FunctionBar";
 import HelpDialog from "@/components/admin/HelpDialog";
 import MedicineSearchPalette from "@/components/admin/MedicineSearchPalette";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
+import { useEnterAsTab } from "@/hooks/useEnterAsTab";
 
 type NavItem = { label: string; icon: any; path: string };
 type NavGroup = { label: string; items: NavItem[] };
@@ -115,6 +116,8 @@ const AdminLayout = ({ children, title, subtitle, actions }: AdminLayoutProps) =
     else document.documentElement.requestFullscreen();
   };
 
+  useEnterAsTab(true);
+
   useKeyboardShortcuts({
     F1: { type: "callback", fn: () => setHelpOpen(true) },
     F2: { type: "navigate", path: "/admin" },
@@ -190,7 +193,7 @@ const AdminLayout = ({ children, title, subtitle, actions }: AdminLayoutProps) =
           <div className="absolute inset-0 bg-black/50" onClick={() => setMobileMenuOpen(false)} />
           <aside className="relative w-64 gradient-primary flex flex-col h-full z-10">
             <div className="p-4 border-b border-primary-foreground/10 flex items-center justify-between shrink-0">
-              <img src={logo} alt="Marvid" className="h-14 brightness-0 invert" />
+              <img src={logo} alt="Maridallah" className="h-14 brightness-0 invert" />
               <button onClick={() => setMobileMenuOpen(false)} className="text-primary-foreground/60 hover:text-primary-foreground">
                 <X className="h-5 w-5" />
               </button>
@@ -207,7 +210,7 @@ const AdminLayout = ({ children, title, subtitle, actions }: AdminLayoutProps) =
 
       <aside className={`${sidebarOpen ? "w-64" : "w-16"} gradient-primary flex-col transition-all duration-200 hidden md:flex h-screen shrink-0`}>
         <div className="p-4 border-b border-primary-foreground/10 flex items-center justify-between shrink-0">
-          <img src={logo} alt="Marvid" className={`${sidebarOpen ? "h-12" : "h-8"} brightness-0 invert`} />
+          <img src={logo} alt="Maridallah" className={`${sidebarOpen ? "h-12" : "h-8"} brightness-0 invert`} />
           <button onClick={() => setSidebarOpen(!sidebarOpen)} className="text-primary-foreground/60 hover:text-primary-foreground">
             <Menu className="h-4 w-4" />
           </button>

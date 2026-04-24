@@ -8,7 +8,7 @@ const corsHeaders = {
 /**
  * n8n Webhook Endpoint
  * 
- * This function acts as a bridge between n8n workflows and the Marvid system.
+ * This function acts as a bridge between n8n workflows and the Maridallah system.
  * 
  * Supported actions:
  * - whatsapp_incoming: Process incoming WhatsApp messages via n8n

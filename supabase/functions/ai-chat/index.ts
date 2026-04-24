@@ -25,7 +25,7 @@ const ADMIN_PAGES = [
   { path: "/admin/settings", label: "Settings", description: "App and business settings" },
 ];
 
-const SYSTEM_PROMPT = `You are Marvid AI — the intelligent pharmacy assistant for Marvid Pharmacy. You are embedded in the admin dashboard and can perform real actions.
+const SYSTEM_PROMPT = `You are Maridallah AI — the intelligent pharmacy assistant for Maridallah Pharmacy. You are embedded in the admin dashboard and can perform real actions.
 
 ## Your Capabilities
 1. **Navigate pages** — When user wants to go somewhere, include an ACTION block
