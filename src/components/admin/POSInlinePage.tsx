@@ -150,11 +150,11 @@ const POSInlinePage = () => {
     debounceMap.current[uid] = window.setTimeout(async () => {
       const { data } = await supabase
         .from("medicines")
-        .select("id,name,generic_name,brand,barcode,price,stock,unit,vat_applicable")
+        .select("id,name,generic_name,brand,barcode,price,wholesale_price,stock,unit,unit_description,pieces_per_unit,unit_prices,vat_applicable")
         .eq("is_active", true)
         .or(`name.ilike.%${q}%,generic_name.ilike.%${q}%,brand.ilike.%${q}%,barcode.ilike.%${q}%`)
         .limit(8);
-      setSearchResults((r) => ({ ...r, [uid]: (data as MedLite[]) ?? [] }));
+      setSearchResults((r) => ({ ...r, [uid]: (data as unknown as MedLite[]) ?? [] }));
     }, 150);
   }, []);
 
@@ -175,8 +175,19 @@ const POSInlinePage = () => {
       vat: m.vat_applicable ?? true,
       batches: bs,
       batch_id: bs[0]?.id ?? null,
+      rate_custom: false,
     });
     setSearchResults((r) => ({ ...r, [uid]: [] }));
+  };
+
+  /** Switch unit on a line — auto-applies that unit's price unless user has set a custom rate. */
+  const changeUnit = (uid: string, unit: string) => {
+    setLines((ls) => ls.map((l) => {
+      if (l.uid !== uid || !l.medicine) return l;
+      const opt = getUnitOptions(l.medicine).find((o) => o.unit === unit);
+      const newRate = opt && !l.rate_custom ? opt.price : l.rate;
+      return { ...l, unit, rate: newRate };
+    }));
   };
 
   // Ctrl+Enter posts the sale
