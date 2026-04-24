@@ -1,5 +1,5 @@
 /**
- * Centralized formatters for Marvid ERP.
+ * Centralized formatters for Maridallah ERP.
  * Currency: UGX, no decimals shown (Uganda Shillings rarely use fractions).
  */
 

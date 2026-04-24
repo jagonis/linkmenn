@@ -22,9 +22,9 @@ export default defineConfig(({ mode }) => ({
       },
       includeAssets: ["pwa-icon-192.png", "pwa-icon-512.png"],
       manifest: {
-        name: "Marvid Pharmaceutical UG",
-        short_name: "Marvid PH",
-        description: "Pharmacy management system - Marvid Pharmaceutical UG",
+        name: "Maridallah Pharmacy Limited",
+        short_name: "Maridallah PH",
+        description: "Pharmacy management system - Maridallah Pharmacy Limited",
         start_url: "/auth",
         display: "standalone",
         background_color: "#0f172a",

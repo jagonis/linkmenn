@@ -142,7 +142,7 @@ const CustomerCreditsPage = () => {
   const openWhatsApp = (customer: CustomerCredit) => {
     const phone = customer.customer_phone.replace(/[^0-9]/g, "");
     const msg = encodeURIComponent(
-      `Hi ${customer.customer_name}, your current balance at Marvid Pharmaceutical is UGX ${customer.credit_balance.toLocaleString()}. Thank you!`
+      `Hi ${customer.customer_name}, your current balance at Maridallah Pharmacy Limited is UGX ${customer.credit_balance.toLocaleString()}. Thank you!`
     );
     window.open(`https://wa.me/${phone}?text=${msg}`, "_blank");
   };
