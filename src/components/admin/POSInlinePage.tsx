@@ -69,6 +69,39 @@ const lineNet = (l: Line) => Math.max(0, l.qty * l.rate * (1 - l.discount_pct / 
 const lineVat = (l: Line) => (l.vat ? lineNet(l) * (VAT_RATE / 100) : 0);
 const lineTotal = (l: Line) => lineNet(l) + lineVat(l);
 
+/** Build the unit options for a medicine: base unit + any unit_prices entries. */
+const getUnitOptions = (m: MedLite | null): UnitPriceEntry[] => {
+  if (!m) return [];
+  const base: UnitPriceEntry = { unit: m.unit ?? "pc", price: Number(m.price) || 0, pieces: 1 };
+  const extras = Array.isArray(m.unit_prices) ? m.unit_prices.filter((u) => u && u.unit) : [];
+  // dedupe by unit name (base wins)
+  const seen = new Set([base.unit.toLowerCase()]);
+  const out = [base];
+  for (const e of extras) {
+    const key = e.unit.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ unit: e.unit, price: Number(e.price) || 0, pieces: Number(e.pieces) || undefined });
+  }
+  return out;
+};
+
+/** Human-readable breakdown e.g. "1 pack = 3 strips = 30 tabs". */
+const getBreakdown = (m: MedLite | null): string | null => {
+  if (!m) return null;
+  if (m.unit_description && m.unit_description.trim()) return m.unit_description.trim();
+  const opts = getUnitOptions(m).filter((o) => o.pieces && o.pieces > 1);
+  if (opts.length === 0 && (m.pieces_per_unit ?? 1) <= 1) return null;
+  const base = m.unit ?? "pc";
+  const parts = opts
+    .sort((a, b) => (b.pieces ?? 1) - (a.pieces ?? 1))
+    .map((o) => `1 ${o.unit} = ${o.pieces} ${base}`);
+  if (parts.length === 0 && m.pieces_per_unit && m.pieces_per_unit > 1) {
+    parts.push(`1 ${base} = ${m.pieces_per_unit} pcs`);
+  }
+  return parts.join(" · ");
+};
+
 const POSInlinePage = () => {
   const [lines, setLines] = useState<Line[]>([blankLine()]);
   const [paletteOpenFor, setPaletteOpenFor] = useState<string | null>(null);
