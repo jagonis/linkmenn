@@ -221,7 +221,15 @@ const POSInlinePage = () => {
       toast.error("Tendered amount is less than grand total");
       return;
     }
-    // Pre-flight: verify each medicine has enough batched stock (FEFO source)
+    // Helper: pieces-per-selected-unit for a line
+    const piecesFor = (l: Line): number => {
+      if (!l.medicine) return 1;
+      const opt = getUnitOptions(l.medicine).find((o) => o.unit === l.unit);
+      const p = opt?.pieces ?? (l.unit === (l.medicine.unit ?? "pc") ? 1 : (l.medicine.pieces_per_unit ?? 1));
+      return Math.max(1, Number(p) || 1);
+    };
+
+    // Pre-flight: verify each medicine has enough batched stock (in PIECES, since FEFO deducts pieces)
     const medIds = Array.from(new Set(valid.map((l) => l.medicine!.id)));
     const { data: batchRows, error: batchErr } = await supabase
       .from("medicine_batches")
@@ -234,12 +242,15 @@ const POSInlinePage = () => {
       stockByMed[b.medicine_id as string] = (stockByMed[b.medicine_id as string] ?? 0) + (b.qty_remaining ?? 0);
     }
     const needed: Record<string, number> = {};
-    for (const l of valid) needed[l.medicine!.id] = (needed[l.medicine!.id] ?? 0) + l.qty;
+    for (const l of valid) {
+      const piecesNeeded = l.qty * piecesFor(l);
+      needed[l.medicine!.id] = (needed[l.medicine!.id] ?? 0) + piecesNeeded;
+    }
     const shortages = Object.entries(needed)
       .filter(([id, qty]) => (stockByMed[id] ?? 0) < qty)
       .map(([id, qty]) => {
         const name = valid.find((l) => l.medicine!.id === id)?.medicine?.name ?? "item";
-        return `${name}: need ${qty}, have ${stockByMed[id] ?? 0}`;
+        return `${name}: need ${qty} pcs, have ${stockByMed[id] ?? 0}`;
       });
     if (shortages.length > 0) {
       toast.error("Insufficient batched stock — record a GRN first.\n" + shortages.join("\n"));
@@ -264,12 +275,19 @@ const POSInlinePage = () => {
         customerId = created?.id ?? null;
       }
 
-      const sale_lines = valid.map((l) => ({
-        medicine_id: l.medicine!.id,
-        qty: l.qty,
-        rate: l.rate,
-        discount: l.qty * l.rate * (l.discount_pct / 100),
-      }));
+      // Send qty in PIECES & rate per piece — revenue (qty*rate) stays the same as displayed.
+      const sale_lines = valid.map((l) => {
+        const pieces = piecesFor(l);
+        const totalPieces = l.qty * pieces;
+        const ratePerPiece = pieces > 0 ? l.rate / pieces : l.rate;
+        return {
+          medicine_id: l.medicine!.id,
+          qty: totalPieces,
+          rate: ratePerPiece,
+          discount: l.qty * l.rate * (l.discount_pct / 100),
+        };
+      });
+
 
       const { data, error } = await supabase.rpc("post_sale_voucher", {
         p_sale_lines: sale_lines,
