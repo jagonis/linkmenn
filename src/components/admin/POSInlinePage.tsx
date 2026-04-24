@@ -411,14 +411,32 @@ const POSInlinePage = () => {
                         className="w-full bg-transparent outline-none text-right text-sm tabular-nums"
                       />
                     </td>
-                    <td className="px-2 py-1.5 text-xs text-muted-foreground">{l.unit}</td>
+                    <td className="px-2 py-1.5">
+                      {l.medicine && getUnitOptions(l.medicine).length > 1 ? (
+                        <select
+                          value={l.unit}
+                          onChange={(e) => changeUnit(l.uid, e.target.value)}
+                          className="w-full bg-transparent outline-none text-xs border-b border-transparent focus:border-primary"
+                          title="Switch unit — auto-applies that unit's price"
+                        >
+                          {getUnitOptions(l.medicine).map((o) => (
+                            <option key={o.unit} value={o.unit}>
+                              {o.unit}{o.pieces && o.pieces > 1 ? ` (${o.pieces})` : ""}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">{l.unit}</span>
+                      )}
+                    </td>
                     <td className="px-2 py-1.5">
                       <input
                         type="number"
                         min={0}
                         value={l.rate || ""}
-                        onChange={(e) => updateLine(l.uid, { rate: Math.max(0, parseFloat(e.target.value) || 0) })}
-                        className="w-full bg-transparent outline-none text-right text-sm tabular-nums"
+                        onChange={(e) => updateLine(l.uid, { rate: Math.max(0, parseFloat(e.target.value) || 0), rate_custom: true })}
+                        title={l.rate_custom ? "Custom price (overridden)" : "Default price — type to override"}
+                        className={`w-full bg-transparent outline-none text-right text-sm tabular-nums ${l.rate_custom ? "text-primary font-semibold" : ""}`}
                       />
                     </td>
                     <td className="px-2 py-1.5">
