@@ -35,7 +35,7 @@ const CustomerAnalyticsPage = () => {
     const fetch = async () => {
       const [{ data: custs }, { data: ords }] = await Promise.all([
         supabase.from("customer_credits").select("*").order("total_spent", { ascending: false }),
-        supabase.from("orders").select("customer_name, phone, total, created_at").order("created_at", { ascending: false }).limit(1000),
+        supabase.from("orders").select("customer_name, phone, total, created_at").neq("status", "cancelled").order("created_at", { ascending: false }).limit(1000),
       ]);
       setCustomers((custs as CustomerData[]) || []);
       setOrders((ords as OrderData[]) || []);
