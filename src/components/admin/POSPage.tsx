@@ -1794,12 +1794,16 @@ const POSPage = () => {
                     />
                   </div>
                   <div>
-                    <label className="text-[11px] font-semibold text-amber-900 dark:text-amber-200 mb-1 block">New Balance (UGX)</label>
+                    <label className="text-[11px] font-semibold text-amber-900 dark:text-amber-200 mb-1 flex items-center justify-between">
+                      <span>New Balance (UGX)</span>
+                      {!closingEdited && manualClosingBalance && <span className="text-[9px] text-amber-700 dark:text-amber-400">🔄 Auto</span>}
+                      {closingEdited && <button type="button" onClick={() => { setClosingEdited(false); }} className="text-[9px] text-amber-700 dark:text-amber-400 underline">Reset auto</button>}
+                    </label>
                     <Input
                       type="number"
                       value={manualClosingBalance}
                       onChange={(e) => { setClosingEdited(true); setManualClosingBalance(e.target.value); }}
-                      placeholder="e.g. 2000"
+                      placeholder="Auto-calculated from amount paid"
                       className="h-9 text-sm bg-background"
                     />
                   </div>
