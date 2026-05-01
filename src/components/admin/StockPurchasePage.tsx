@@ -478,15 +478,18 @@ const StockPurchasePage = () => {
         (record.product_name && p.name.toLowerCase() === record.product_name.toLowerCase())
       );
 
+      const hasBothPrices = (record.net_rate !== undefined && record.rate !== undefined);
+      
       return {
         product_id: prod?.id || record.product_id || "",
         product_name: record.product_name || prod?.name || "",
         batch_number: record.batch_number || "",
         expiry_date: record.expiry_date || "",
         quantity: Number(record.quantity) || 0,
-        purchase_price: Number(record.net_rate) || Number(record.purchase_price) || prod?.buying_price || 0,
-        selling_price: Number(record.rate) || Number(record.mrp) || Number(record.selling_price) || prod?.price || 0,
+        purchase_price: Number(record.net_rate) || Number(record.rate) || prod?.buying_price || 0,
+        selling_price: hasBothPrices ? Number(record.rate) : (Number(record.rate) > 0 ? Number(record.rate) * 1.2 : prod?.price || 0),
         mfg_date: record.mfg_date || "",
+        unit: record.unit || prod?.unit || "",
       };
     });
 

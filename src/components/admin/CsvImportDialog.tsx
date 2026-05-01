@@ -49,26 +49,29 @@ const TARGET_CONFIG: Record<ImportTarget, {
   },
   stock_purchase: {
     label: "Stock Purchase List",
-    requiredColumns: ["batch_number", "expiry_date", "quantity", "net_rate"],
-    optionalColumns: ["product_id", "product_name", "unit", "rate", "amount"],
+    requiredColumns: ["batch_number", "expiry_date", "quantity"],
+    optionalColumns: ["product_id", "product_name", "unit", "net_rate", "rate", "amount"],
     sampleRow: { product_id: "uuid-here", product_name: "Aspirin", batch_number: "B123", expiry_date: "2026-12-31", quantity: "10", unit: "Pack", net_rate: "5000", rate: "7500", amount: "50000" },
   },
 };
 
 const COLUMN_ALIASES: Record<string, string[]> = {
-  product_id: ["id", "pid", "product_code", "code", "item_code"],
-  product_name: ["name", "item", "description", "product", "item_name", "product_description"],
-  batch_number: ["batch", "batch_no", "batch_#", "batch_id"],
-  expiry_date: ["expiry", "exp", "exp_date", "expiry_date", "expired"],
-  quantity: ["qty", "stock", "quantity", "count", "qnty"],
-  unit: ["uom", "measure", "package", "packaging"],
-  net_rate: ["purchase_price", "cost", "buying_price", "net_rate", "purchase_rate", "buy_price"],
-  rate: ["selling_price", "mrp", "sale_price", "retail_price", "selling_rate", "rate"],
-  amount: ["total", "total_amount", "subtotal", "line_total", "value"],
+  product_id: ["id", "pid", "product_code", "code", "item_code", "product_id", "productid"],
+  product_name: ["name", "item", "description", "product", "item_name", "product_description", "product_name"],
+  batch_number: ["batch", "batch_no", "batch_#", "batch_id", "batch_number", "batch_name", "batchno"],
+  expiry_date: ["expiry", "exp", "exp_date", "expiry_date", "expired", "expirydate"],
+  quantity: ["qty", "stock", "quantity", "count", "qnty", "qty_ordered"],
+  unit: ["uom", "measure", "package", "packaging", "unit"],
+  net_rate: ["purchase_price", "cost", "buying_price", "net_rate", "purchase_rate", "buy_price", "net_price"],
+  rate: ["selling_price", "mrp", "sale_price", "retail_price", "selling_rate", "rate", "mrp_price"],
+  amount: ["total", "total_amount", "subtotal", "line_total", "value", "amount"],
 };
 
 const normalizeHeader = (header: string): string => {
-  const normalized = header.trim().toLowerCase().replace(/\s+/g, "_").replace(/[^a-z0-9_]/g, "");
+  // Convert "Product ID" to "product_id"
+  const normalized = header.trim().toLowerCase().replace(/[\s\-_.]+/g, "_").replace(/[^a-z0-9_]/g, "");
+  
+  // First check exact match with canonical or aliases
   for (const [canonical, aliases] of Object.entries(COLUMN_ALIASES)) {
     if (canonical === normalized || aliases.includes(normalized)) {
       return canonical;
