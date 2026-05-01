@@ -827,6 +827,10 @@ const POSPage = () => {
         await supabase.from("medicines").update({ stock: cartItem.product.stock - totalDeduction }).eq("id", productId);
       }
 
+      // Manual balance overrides (if user typed them on the receipt)
+      const manualOpen = manualOpeningBalance.trim() !== "" ? Number(manualOpeningBalance) : null;
+      const manualClose = manualClosingBalance.trim() !== "" ? Number(manualClosingBalance) : null;
+
       // Upsert customer credit
       const { data: existingCredit } = await supabase
         .from("customer_credits")
@@ -838,8 +842,11 @@ const POSPage = () => {
         const isCreditPayment = customer.payment_method === "credit";
         const newSpent = (existingCredit as any).total_spent + total;
         const cashPaid = isCreditPayment ? 0 : amountDue;
-        const newPaid = (existingCredit as any).total_paid + creditToApply + cashPaid;
-        const newBalance = newSpent - newPaid;
+        const computedPaid = (existingCredit as any).total_paid + creditToApply + cashPaid;
+        const computedBalance = newSpent - computedPaid;
+        // If user typed a closing balance on the receipt, that wins — back-derive total_paid
+        const newBalance = manualClose !== null ? manualClose : computedBalance;
+        const newPaid = manualClose !== null ? newSpent - manualClose : computedPaid;
         const prevPurchases = (existingCredit as any).total_purchases || 0;
         await supabase.from("customer_credits").update({
           total_spent: newSpent,
@@ -855,7 +862,7 @@ const POSPage = () => {
           customer_credit_id: (existingCredit as any).id,
           type: "purchase",
           amount: total,
-          description: `POS Sale #${order.id.slice(0, 8)} - ${cart.length} items${customerType === "wholesale" ? " (Wholesale)" : ""}${isBackdated ? ` [Backdated: ${saleDate}]` : ""}`,
+          description: `POS Sale #${order.id.slice(0, 8)} - ${cart.length} items${customerType === "wholesale" ? " (Wholesale)" : ""}${isBackdated ? ` [Backdated: ${saleDate}]` : ""}${manualClose !== null ? ` [Manual balance set: UGX ${manualClose.toLocaleString()}]` : ""}`,
           order_id: order.id,
         } as any);
 
@@ -870,16 +877,23 @@ const POSPage = () => {
         }
       } else {
         const isCreditPayment = customer.payment_method === "credit";
-        const paid = creditToApply + (isCreditPayment ? 0 : amountDue);
+        const cashPaid = creditToApply + (isCreditPayment ? 0 : amountDue);
+        // Opening balance from manual entry counts as prior spend that wasn't paid
+        const openingDebt = manualOpen !== null ? manualOpen : 0;
+        const totalSpent = total + openingDebt;
+        const computedBalance = openingDebt + total - cashPaid;
+        const newBalance = manualClose !== null ? manualClose : computedBalance;
+        const newPaid = totalSpent - newBalance;
         const { data: newCredit } = await supabase.from("customer_credits").insert({
           customer_phone: customer.phone,
           customer_name: customer.name,
-          total_spent: total,
-          credit_balance: total - paid,
-          total_paid: paid,
+          total_spent: totalSpent,
+          credit_balance: newBalance,
+          total_paid: newPaid,
           customer_type: customerType,
           total_purchases: 1,
           last_purchase_date: saleDatetime,
+          notes: manualOpen !== null ? `Opening balance set to UGX ${manualOpen.toLocaleString()} on first sale` : null,
         } as any).select().single();
 
         if (newCredit) {
@@ -887,7 +901,7 @@ const POSPage = () => {
             customer_credit_id: (newCredit as any).id,
             type: "purchase",
             amount: total,
-            description: `POS Sale #${order.id.slice(0, 8)} - ${cart.length} items`,
+            description: `POS Sale #${order.id.slice(0, 8)} - ${cart.length} items${manualOpen !== null ? ` [Opening: UGX ${manualOpen.toLocaleString()}]` : ""}${manualClose !== null ? ` [Closing: UGX ${manualClose.toLocaleString()}]` : ""}`,
             order_id: order.id,
           } as any);
         }
