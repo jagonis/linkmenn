@@ -189,9 +189,9 @@ const StockPurchasePage = () => {
       ...voucherItems.map((v: any) => ({ 
         type: "item", 
         ...v, 
-        // Ensure both properties exist for the view
-        products: v.medicines || v.products,
-        medicines: v.medicines || v.products
+        // Ensure properties exist for the view
+        products: v.medicines || { name: v.product_name, unit: "" },
+        medicines: v.medicines || { name: v.product_name, unit: "" }
       })),
     ];
     setPurchaseItems(prev => ({ ...prev, [voucherId]: loadedItems }));
@@ -450,7 +450,6 @@ const StockPurchasePage = () => {
         quantity: line.quantity,
         unit_price: line.purchase_price,
         amount: line.quantity * line.purchase_price,
-        description: line.batch_number,
       }));
       await supabase.from("voucher_items").insert(voucherItems as any);
 
