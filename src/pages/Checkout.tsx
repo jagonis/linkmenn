@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Check, MapPin, CreditCard, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -43,9 +43,19 @@ const Checkout = () => {
     setForm((prev) => ({ ...prev, [field]: value }));
   };
 
+  useEffect(() => {
+    if (!user) navigate("/auth", { replace: true });
+  }, [user, navigate]);
+
   if (!user) {
-    navigate("/auth");
-    return null;
+    return (
+      <div className="min-h-screen flex flex-col">
+        <Navbar />
+        <div className="flex-1 flex items-center justify-center">
+          <p className="text-muted-foreground">Redirecting to sign in...</p>
+        </div>
+      </div>
+    );
   }
 
   if (items.length === 0) {
