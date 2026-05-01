@@ -27,6 +27,8 @@ interface Product {
   id: string;
   name: string;
   stock?: number;
+  unit?: string;
+  pieces_per_unit?: number;
 }
 
 const SalesHistoryPage = () => {
@@ -52,7 +54,7 @@ const SalesHistoryPage = () => {
         .gte("created_at", dateFrom + "T00:00:00")
         .lte("created_at", dateTo + "T23:59:59")
         .order("created_at", { ascending: false }),
-      supabase.from("medicines").select("id, name, stock"),
+      supabase.from("medicines").select("id, name, stock, unit, pieces_per_unit"),
     ]);
     setSales((orders as SaleRecord[]) || []);
     setProducts(prods || []);
@@ -62,6 +64,7 @@ const SalesHistoryPage = () => {
   useEffect(() => { fetchSales(); }, [dateFrom, dateTo]);
 
   const getProductName = (id: string) => products.find(p => p.id === id)?.name || "Unknown";
+  const getProduct = (id: string) => products.find(p => p.id === id);
 
   const filtered = sales.filter(s => {
     const q = search.toLowerCase();
@@ -269,7 +272,11 @@ const SalesHistoryPage = () => {
         <div class="items-header"><span style="flex:1">Item</span><span style="width:45px;text-align:center">Qty</span><span style="width:90px;text-align:right">Amount</span></div>
         ${sale.order_items.map(item => {
           const price = item.unit_price;
-          return `<div class="item-row"><span class="item-name">${getProductName(item.product_id)}</span><span class="item-qty">${item.quantity}</span><span class="item-price">UGX ${(price * item.quantity).toLocaleString()}</span></div>`;
+          const prod = getProduct(item.product_id);
+          const unitLabel = prod?.unit || "unit";
+          const qtyLabel = `${item.quantity} ${unitLabel}${item.quantity > 1 ? "s" : ""}`;
+          const unitNote = `<br/><span style="font-size:10px;color:#555;font-weight:600;">@ UGX ${price.toLocaleString()}/${unitLabel}</span>`;
+          return `<div class="item-row"><span class="item-name">${getProductName(item.product_id)}${unitNote}</span><span class="item-qty">${qtyLabel}</span><span class="item-price">UGX ${(price * item.quantity).toLocaleString()}</span></div>`;
         }).join("")}
         <div class="total-section">
           <span class="total-label">TOTAL</span>
