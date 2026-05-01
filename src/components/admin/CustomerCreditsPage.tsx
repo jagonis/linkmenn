@@ -432,6 +432,16 @@ const CustomerCreditsPage = () => {
           </div>
         </div>
       )}
+
+      <SendWhatsAppDialog
+        open={waOpen}
+        onOpenChange={setWaOpen}
+        phone={waCustomer?.customer_phone || ""}
+        vars={waVars}
+        category={waCategory}
+        customerId={waCustomer?.id}
+        title={waCategory === "reminder" ? "Send Payment Reminder" : "Send Account Statement"}
+      />
     </div>
   );
 };
