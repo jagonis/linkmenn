@@ -1,17 +1,20 @@
 import { useState, useRef } from "react";
-import { Upload, Loader2, FileText, X, Download } from "lucide-react";
+import { Upload, Loader2, FileText, X, Download, ClipboardList } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Textarea } from "@/components/ui/textarea";
 
-type ImportTarget = "medicines" | "suppliers" | "medicine_batches" | "customer_credits";
+type ImportTarget = "medicines" | "suppliers" | "medicine_batches" | "customer_credits" | "stock_purchase";
 
 interface CsvImportDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   target: ImportTarget;
   onSuccess?: () => void;
+  onData?: (data: any[]) => void;
 }
 
 const TARGET_CONFIG: Record<ImportTarget, {
@@ -44,33 +47,51 @@ const TARGET_CONFIG: Record<ImportTarget, {
     optionalColumns: ["credit_balance", "total_spent", "total_paid", "customer_type"],
     sampleRow: { customer_name: "Jane Doe", customer_phone: "+256700000000", credit_balance: "0", total_spent: "0", total_paid: "0" },
   },
+  stock_purchase: {
+    label: "Stock Purchase List",
+    requiredColumns: ["product_id", "product_name", "batch_number", "expiry_date", "quantity", "unit", "net_rate", "rate", "amount"],
+    optionalColumns: [],
+    sampleRow: { product_id: "uuid-here", product_name: "Aspirin", batch_number: "B123", expiry_date: "2026-12-31", quantity: "10", unit: "Pack", net_rate: "5000", rate: "7500", amount: "50000" },
+  },
 };
 
 const parseCSV = (text: string): Record<string, string>[] => {
   const lines = text.trim().split("\n");
   if (lines.length < 2) return [];
-  const headers = lines[0].split(",").map(h => h.trim().replace(/^"|"$/g, "").toLowerCase().replace(/\s+/g, "_"));
+  
+  // Detect delimiter: comma or tab
+  const firstLine = lines[0];
+  const delimiter = firstLine.includes("\t") ? "\t" : ",";
+  
+  const headers = firstLine.split(delimiter).map(h => h.trim().replace(/^"|"$/g, "").toLowerCase().replace(/\s+/g, "_"));
+  
   return lines.slice(1).map(line => {
     const values: string[] = [];
-    let current = "";
-    let inQuotes = false;
-    for (const char of line) {
-      if (char === '"') { inQuotes = !inQuotes; }
-      else if (char === "," && !inQuotes) { values.push(current.trim()); current = ""; }
-      else { current += char; }
+    if (delimiter === "\t") {
+      values.push(...line.split("\t").map(v => v.trim().replace(/^"|"$/g, "")));
+    } else {
+      let current = "";
+      let inQuotes = false;
+      for (const char of line) {
+        if (char === '"') { inQuotes = !inQuotes; }
+        else if (char === "," && !inQuotes) { values.push(current.trim()); current = ""; }
+        else { current += char; }
+      }
+      values.push(current.trim());
     }
-    values.push(current.trim());
     const row: Record<string, string> = {};
     headers.forEach((h, i) => { row[h] = values[i] || ""; });
     return row;
   });
 };
 
-const CsvImportDialog = ({ open, onOpenChange, target, onSuccess }: CsvImportDialogProps) => {
+const CsvImportDialog = ({ open, onOpenChange, target, onSuccess, onData }: CsvImportDialogProps) => {
   const [file, setFile] = useState<File | null>(null);
+  const [pasteData, setPasteData] = useState("");
   const [preview, setPreview] = useState<Record<string, string>[]>([]);
   const [importing, setImporting] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
+  const [activeTab, setActiveTab] = useState("upload");
   const fileRef = useRef<HTMLInputElement>(null);
   const config = TARGET_CONFIG[target];
 
@@ -93,6 +114,28 @@ const CsvImportDialog = ({ open, onOpenChange, target, onSuccess }: CsvImportDia
     setPreview(rows.slice(0, 5));
   };
 
+  const handlePasteChange = (text: string) => {
+    setPasteData(text);
+    if (!text.trim()) {
+      setPreview([]);
+      setErrors([]);
+      return;
+    }
+    const rows = parseCSV(text);
+    if (rows.length === 0) {
+      setPreview([]);
+      return;
+    }
+    const headers = Object.keys(rows[0]);
+    const missing = config.requiredColumns.filter(c => !headers.includes(c));
+    if (missing.length > 0) {
+      setErrors([`Missing required columns: ${missing.join(", ")}`]);
+    } else {
+      setErrors([]);
+    }
+    setPreview(rows.slice(0, 5));
+  };
+
   const downloadTemplate = () => {
     const allCols = [...config.requiredColumns, ...config.optionalColumns];
     const header = allCols.join(",");
@@ -108,10 +151,10 @@ const CsvImportDialog = ({ open, onOpenChange, target, onSuccess }: CsvImportDia
   };
 
   const handleImport = async () => {
-    if (!file || errors.length > 0) return;
+    if ((activeTab === "upload" && !file) || (activeTab === "paste" && !pasteData.trim()) || errors.length > 0) return;
     setImporting(true);
     try {
-      const text = await file.text();
+      const text = activeTab === "upload" ? await file!.text() : pasteData;
       const rows = parseCSV(text);
       
       // Transform rows based on target
@@ -121,7 +164,7 @@ const CsvImportDialog = ({ open, onOpenChange, target, onSuccess }: CsvImportDia
         allCols.forEach(col => {
           if (row[col] !== undefined && row[col] !== "") {
             // Type coercion
-            if (["price", "stock", "quantity", "purchase_price", "mrp", "credit_balance", "total_spent", "total_paid", "wholesale_price"].includes(col)) {
+            if (["price", "stock", "quantity", "purchase_price", "mrp", "credit_balance", "total_spent", "total_paid", "wholesale_price", "net_rate", "rate", "amount"].includes(col)) {
               record[col] = Number(row[col]) || 0;
             } else if (["is_active", "requires_prescription"].includes(col)) {
               record[col] = row[col].toLowerCase() === "true" || row[col] === "1";
@@ -135,21 +178,23 @@ const CsvImportDialog = ({ open, onOpenChange, target, onSuccess }: CsvImportDia
 
       if (records.length === 0) throw new Error("No valid rows to import");
 
-      // Batch insert (Supabase supports up to 1000 rows at a time)
-      const batchSize = 500;
-      let imported = 0;
-      for (let i = 0; i < records.length; i += batchSize) {
-        const batch = records.slice(i, i + batchSize);
-        const { error } = await supabase.from(target).insert(batch as any);
-        if (error) throw error;
-        imported += batch.length;
+      if (onData) {
+        onData(records);
+      } else {
+        const batchSize = 500;
+        let imported = 0;
+        for (let i = 0; i < records.length; i += batchSize) {
+          const batch = records.slice(i, i + batchSize);
+          const { error } = await supabase.from(target as any).insert(batch as any);
+          if (error) throw error;
+          imported += batch.length;
+        }
+        toast.success(`Imported ${imported} records into ${config.label}`);
+        onSuccess?.();
       }
 
-      toast.success(`Imported ${imported} records into ${config.label}`);
-      setFile(null);
-      setPreview([]);
+      reset();
       onOpenChange(false);
-      onSuccess?.();
     } catch (err: any) {
       toast.error(err.message || "Import failed");
     } finally {
@@ -159,80 +204,97 @@ const CsvImportDialog = ({ open, onOpenChange, target, onSuccess }: CsvImportDia
 
   const reset = () => {
     setFile(null);
+    setPasteData("");
     setPreview([]);
     setErrors([]);
   };
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) reset(); onOpenChange(o); }}>
-      <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Upload className="h-5 w-5 text-primary" />
-            Import {config.label} from CSV
+            Bulk Import {config.label}
           </DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4 pt-2">
-          {/* Template download */}
           <div className="flex items-center justify-between p-3 rounded-lg border border-border bg-muted/30">
             <div>
               <p className="text-sm font-medium">Download CSV Template</p>
-              <p className="text-xs text-muted-foreground">Required: {config.requiredColumns.join(", ")}</p>
+              <p className="text-[10px] text-muted-foreground break-all">Required: {config.requiredColumns.join(", ")}</p>
             </div>
-            <Button variant="outline" size="sm" onClick={downloadTemplate} className="gap-1.5">
+            <Button variant="outline" size="sm" onClick={downloadTemplate} className="gap-1.5 shrink-0">
               <Download className="h-3.5 w-3.5" /> Template
             </Button>
           </div>
 
-          {/* File upload */}
-          {!file ? (
-            <button
-              type="button"
-              onClick={() => fileRef.current?.click()}
-              className="w-full border-2 border-dashed border-border rounded-lg p-8 flex flex-col items-center gap-2 hover:bg-muted/30 transition-colors"
-            >
-              <FileText className="h-8 w-8 text-muted-foreground" />
-              <p className="text-sm font-medium">Click to select CSV file</p>
-              <p className="text-xs text-muted-foreground">Supports .csv files</p>
-            </button>
-          ) : (
-            <div className="flex items-center justify-between p-3 rounded-lg border border-primary/30 bg-primary/5">
-              <div className="flex items-center gap-2">
-                <FileText className="h-4 w-4 text-primary" />
-                <span className="text-sm font-medium">{file.name}</span>
-              </div>
-              <Button variant="ghost" size="icon" className="h-7 w-7" onClick={reset}>
-                <X className="h-3.5 w-3.5" />
-              </Button>
-            </div>
-          )}
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+            <TabsList className="grid w-full grid-cols-2">
+              <TabsTrigger value="upload" className="gap-2"><Upload className="h-4 w-4" /> Upload File</TabsTrigger>
+              <TabsTrigger value="paste" className="gap-2"><ClipboardList className="h-4 w-4" /> Paste Data</TabsTrigger>
+            </TabsList>
+            
+            <TabsContent value="upload" className="space-y-4 pt-4">
+              {!file ? (
+                <button
+                  type="button"
+                  onClick={() => fileRef.current?.click()}
+                  className="w-full border-2 border-dashed border-border rounded-lg p-8 flex flex-col items-center gap-2 hover:bg-muted/30 transition-colors"
+                >
+                  <FileText className="h-8 w-8 text-muted-foreground" />
+                  <p className="text-sm font-medium">Click to select CSV file</p>
+                  <p className="text-xs text-muted-foreground">Supports .csv and .txt (TSV) files</p>
+                </button>
+              ) : (
+                <div className="flex items-center justify-between p-3 rounded-lg border border-primary/30 bg-primary/5">
+                  <div className="flex items-center gap-2">
+                    <FileText className="h-4 w-4 text-primary" />
+                    <span className="text-sm font-medium">{file.name}</span>
+                  </div>
+                  <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setFile(null)}>
+                    <X className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
+              )}
+              <input
+                ref={fileRef}
+                type="file"
+                accept=".csv,.txt"
+                className="hidden"
+                onChange={e => { const f = e.target.files?.[0]; if (f) handleFile(f); e.target.value = ""; }}
+              />
+            </TabsContent>
 
-          <input
-            ref={fileRef}
-            type="file"
-            accept=".csv"
-            className="hidden"
-            onChange={e => { const f = e.target.files?.[0]; if (f) handleFile(f); e.target.value = ""; }}
-          />
+            <TabsContent value="paste" className="space-y-4 pt-4">
+              <Textarea 
+                placeholder="Paste your data here (Copy from Excel or a TSV/CSV file)..." 
+                className="min-h-[200px] font-mono text-xs"
+                value={pasteData}
+                onChange={e => handlePasteChange(e.target.value)}
+              />
+              <p className="text-[10px] text-muted-foreground">
+                Tip: You can copy a range of cells from Excel and paste them directly here.
+              </p>
+            </TabsContent>
+          </Tabs>
 
-          {/* Errors */}
           {errors.length > 0 && (
             <div className="p-3 rounded-lg border border-destructive/30 bg-destructive/5 text-sm text-destructive">
               {errors.map((e, i) => <p key={i}>{e}</p>)}
             </div>
           )}
 
-          {/* Preview */}
           {preview.length > 0 && (
             <div>
               <p className="text-sm font-medium mb-2">Preview (first {preview.length} rows):</p>
               <div className="overflow-x-auto rounded-lg border border-border">
-                <table className="w-full text-xs">
+                <table className="w-full text-[10px]">
                   <thead>
                     <tr className="bg-muted/50">
                       {Object.keys(preview[0]).map(h => (
-                        <th key={h} className="px-2 py-1.5 font-semibold text-left whitespace-nowrap">{h}</th>
+                        <th key={h} className="px-2 py-1.5 font-semibold text-left whitespace-nowrap border-r border-border last:border-0">{h}</th>
                       ))}
                     </tr>
                   </thead>
@@ -240,7 +302,7 @@ const CsvImportDialog = ({ open, onOpenChange, target, onSuccess }: CsvImportDia
                     {preview.map((row, i) => (
                       <tr key={i}>
                         {Object.values(row).map((v, j) => (
-                          <td key={j} className="px-2 py-1.5 whitespace-nowrap max-w-[150px] truncate">{v}</td>
+                          <td key={j} className="px-2 py-1.5 whitespace-nowrap max-w-[120px] truncate border-r border-border last:border-0">{v}</td>
                         ))}
                       </tr>
                     ))}
@@ -250,12 +312,11 @@ const CsvImportDialog = ({ open, onOpenChange, target, onSuccess }: CsvImportDia
             </div>
           )}
 
-          {/* Import button */}
-          <div className="flex justify-end gap-2">
-            <Button variant="ghost" onClick={() => { reset(); onOpenChange(false); }}>Cancel</Button>
-            <Button onClick={handleImport} disabled={!file || errors.length > 0 || importing} className="gap-2">
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
+            <Button onClick={handleImport} disabled={((activeTab === "upload" && !file) || (activeTab === "paste" && !pasteData.trim())) || errors.length > 0 || importing} className="gap-2">
               {importing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
-              {importing ? "Importing..." : "Import Data"}
+              {importing ? "Importing..." : "Start Import"}
             </Button>
           </div>
         </div>
@@ -265,3 +326,4 @@ const CsvImportDialog = ({ open, onOpenChange, target, onSuccess }: CsvImportDia
 };
 
 export default CsvImportDialog;
+

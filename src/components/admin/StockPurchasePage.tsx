@@ -470,6 +470,39 @@ const StockPurchasePage = () => {
     }
   };
 
+  const handleImportData = (data: any[]) => {
+    const newLines: LineItem[] = data.map(record => {
+      // Find product by ID or Name
+      const prod = products.find(p => 
+        (record.product_id && p.id === record.product_id) || 
+        (record.product_name && p.name.toLowerCase() === record.product_name.toLowerCase())
+      );
+
+      return {
+        product_id: prod?.id || record.product_id || "",
+        product_name: record.product_name || prod?.name || "",
+        batch_number: record.batch_number || "",
+        expiry_date: record.expiry_date || "",
+        quantity: Number(record.quantity) || 0,
+        purchase_price: Number(record.net_rate) || Number(record.purchase_price) || prod?.buying_price || 0,
+        selling_price: Number(record.rate) || Number(record.mrp) || Number(record.selling_price) || prod?.price || 0,
+        mfg_date: record.mfg_date || "",
+      };
+    });
+
+    const validLines = newLines.filter(l => l.product_name || l.product_id);
+
+    // If the first line is empty, replace it. Otherwise, append.
+    setLines(prev => {
+      if (prev.length === 1 && !prev[0].product_id && !prev[0].product_name) {
+        return validLines;
+      }
+      return [...prev, ...validLines];
+    });
+    setImportOpen(false);
+    toast.success(`Imported ${validLines.length} items`);
+  };
+
   const filteredHistory = purchaseHistory.filter(p =>
     p.party_name?.toLowerCase().includes(historySearch.toLowerCase()) ||
     p.voucher_number?.toLowerCase().includes(historySearch.toLowerCase()) ||
@@ -560,7 +593,7 @@ const StockPurchasePage = () => {
             ["Alt+N", "Add new item"],
             ["Alt+S", "Save purchase"],
             ["Alt+H", "Toggle history"],
-            ["Alt+I", "Import CSV"],
+            ["Alt+I", "Bulk Import"],
             ["Alt+R", "Reset form"],
             ["Enter", "Next field"],
             ["Tab", "Next input"],
@@ -582,7 +615,7 @@ const StockPurchasePage = () => {
                 <ShoppingCart className="h-5 w-5 text-primary" /> Purchase Details
               </h3>
               <Button variant="outline" size="sm" onClick={() => setImportOpen(true)} className="gap-1.5">
-                <Upload className="h-3.5 w-3.5" /> Import CSV
+                <Upload className="h-3.5 w-3.5" /> Bulk Import
                 <kbd className="hidden sm:inline ml-1 text-[10px] px-1 py-0.5 rounded bg-muted text-muted-foreground border border-border">Alt+I</kbd>
               </Button>
             </div>
@@ -798,7 +831,12 @@ const StockPurchasePage = () => {
             </Button>
           </div>
 
-          <CsvImportDialog open={importOpen} onOpenChange={setImportOpen} target="medicine_batches" onSuccess={fetchData} />
+          <CsvImportDialog 
+            open={importOpen} 
+            onOpenChange={setImportOpen} 
+            target="stock_purchase" 
+            onData={handleImportData}
+          />
         </>
       ) : (
         /* Purchase History */

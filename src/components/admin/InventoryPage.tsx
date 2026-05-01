@@ -306,7 +306,7 @@ const InventoryPage = () => {
         </div>
         <div className="flex gap-2">
           <Button variant="outline" onClick={() => setImportOpen(true)} className="gap-1.5">
-            <Upload className="h-4 w-4" /> Import CSV
+            <Upload className="h-4 w-4" /> Bulk Import
           </Button>
           <Button onClick={openAdd} className="gap-2 rounded-lg">
             <Plus className="h-4 w-4" /> Add Product
