@@ -264,7 +264,7 @@ const SalesHistoryPage = () => {
           <div class="meta-row"><span class="meta-label">Customer</span><span class="meta-value">${sale.customer_name}</span></div>
           <div class="meta-row"><span class="meta-label">Phone</span><span class="meta-value">${sale.phone}</span></div>
           <div class="meta-row"><span class="meta-label">Date</span><span class="meta-value">${saleDate.toLocaleDateString("en-UG", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}</span></div>
-          <div class="meta-row"><span class="meta-label">Payment</span><span class="meta-value">${payLabel}</span></div>
+          <div class="meta-row"><span class="meta-label">Payment</span><span class="meta-value">${payLabel}</span></div>${balanceSection}
         </div>
         <div class="items-header"><span style="flex:1">Item</span><span style="width:45px;text-align:center">Qty</span><span style="width:90px;text-align:right">Amount</span></div>
         ${sale.order_items.map(item => {
