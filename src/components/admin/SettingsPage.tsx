@@ -275,21 +275,21 @@ const SettingsPage = () => {
       <div className="bg-card rounded-xl border border-border p-6">
         <h3 className="font-semibold text-lg mb-4">Live Preview</h3>
         <div
-          className="mx-auto bg-background border border-border rounded-lg p-5 shadow-sm"
+          className="mx-auto bg-background border border-border rounded-lg shadow-sm overflow-hidden"
           style={{ maxWidth: receipt.paperWidth === "210mm" ? "400px" : "300px", fontFamily: "'Inter', sans-serif", fontSize: receipt.fontSize }}
         >
-          <div className="text-center mb-2">
+          <div className="text-center" style={{ borderBottom: "1px dashed hsl(var(--border))" }}>
             {receipt.logoUrl ? (
               <img
                 src={receipt.logoUrl}
                 alt={receipt.businessName}
-                style={{ maxHeight: "90px", maxWidth: "100%", objectFit: "contain" }}
-                className="mx-auto"
+                style={{ width: "100%", maxHeight: "180px", objectFit: "contain", display: "block", padding: "6px 0" }}
               />
             ) : (
-              <p className="font-black text-base tracking-tight">{receipt.businessName}</p>
+              <p className="font-black text-base tracking-tight py-3">{receipt.businessName}</p>
             )}
           </div>
+          <div className="px-5 pt-3"></div>
           <div className="border-t border-dashed border-border my-3" />
           <p className="text-xs text-muted-foreground">Customer: John Doe</p>
           <p className="text-xs text-muted-foreground">Date: {new Date().toLocaleString()}</p>
