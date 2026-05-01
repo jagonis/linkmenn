@@ -55,15 +55,37 @@ const TARGET_CONFIG: Record<ImportTarget, {
   },
 };
 
+const COLUMN_ALIASES: Record<string, string[]> = {
+  product_id: ["id", "pid", "product_code", "code", "item_code"],
+  product_name: ["name", "item", "description", "product", "item_name", "product_description"],
+  batch_number: ["batch", "batch_no", "batch_#", "batch_id"],
+  expiry_date: ["expiry", "exp", "exp_date", "expiry_date", "expired"],
+  quantity: ["qty", "stock", "quantity", "count", "qnty"],
+  unit: ["uom", "measure", "package", "packaging"],
+  net_rate: ["purchase_price", "cost", "buying_price", "net_rate", "purchase_rate", "buy_price"],
+  rate: ["selling_price", "mrp", "sale_price", "retail_price", "selling_rate", "rate"],
+  amount: ["total", "total_amount", "subtotal", "line_total", "value"],
+};
+
+const normalizeHeader = (header: string): string => {
+  const normalized = header.trim().toLowerCase().replace(/\s+/g, "_").replace(/[^a-z0-9_]/g, "");
+  for (const [canonical, aliases] of Object.entries(COLUMN_ALIASES)) {
+    if (canonical === normalized || aliases.includes(normalized)) {
+      return canonical;
+    }
+  }
+  return normalized;
+};
+
 const parseCSV = (text: string): Record<string, string>[] => {
   const lines = text.trim().split("\n");
   if (lines.length < 2) return [];
   
-  // Detect delimiter: comma or tab
   const firstLine = lines[0];
   const delimiter = firstLine.includes("\t") ? "\t" : ",";
   
-  const headers = firstLine.split(delimiter).map(h => h.trim().replace(/^"|"$/g, "").toLowerCase().replace(/\s+/g, "_"));
+  const rawHeaders = firstLine.split(delimiter).map(h => h.trim().replace(/^"|"$/g, ""));
+  const headers = rawHeaders.map(normalizeHeader);
   
   return lines.slice(1).map(line => {
     const values: string[] = [];
@@ -80,7 +102,7 @@ const parseCSV = (text: string): Record<string, string>[] => {
       values.push(current.trim());
     }
     const row: Record<string, string> = {};
-    headers.forEach((h, i) => { row[h] = values[i] || ""; });
+    headers.forEach((h, i) => { if (h) row[h] = values[i] || ""; });
     return row;
   });
 };
