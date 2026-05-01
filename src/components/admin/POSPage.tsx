@@ -779,6 +779,8 @@ const POSPage = () => {
     setSubmitting(true);
     try {
       const saleDatetime = new Date(`${saleDate}T${saleTime}:00`).toISOString();
+      let preservedPurchaseAt: string | null = null;
+      let preservedPaymentAt: string | null = null;
 
       // If editing an existing sale: reverse its previous effects so we update in place (no duplicate)
       if (editingSaleId) {
