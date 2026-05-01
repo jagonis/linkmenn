@@ -985,6 +985,7 @@ const POSPage = () => {
             amount: total,
             description: `POS Sale #${order.id.slice(0, 8)} - ${cart.length} items${manualOpen !== null ? ` [Opening: UGX ${manualOpen.toLocaleString()}]` : ""}${manualClose !== null ? ` [Closing: UGX ${manualClose.toLocaleString()}]` : ""}`,
             order_id: order.id,
+            ...(preservedPurchaseAt ? { created_at: preservedPurchaseAt } : (isBackdated ? { created_at: saleDatetime } : {})),
           } as any);
         }
       }
