@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Search, CreditCard, Phone, User, X, History, ArrowUpRight, ArrowDownLeft, Wallet } from "lucide-react";
+import { Search, CreditCard, Phone, User, X, History, ArrowUpRight, ArrowDownLeft, Wallet, Bell } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
