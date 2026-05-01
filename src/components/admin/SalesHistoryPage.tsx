@@ -27,6 +27,8 @@ interface Product {
   id: string;
   name: string;
   stock?: number;
+  unit?: string;
+  pieces_per_unit?: number;
 }
 
 const SalesHistoryPage = () => {
