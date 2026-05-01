@@ -166,9 +166,10 @@ const SalesHistoryPage = () => {
       if (credit) {
         const { data: txns } = await supabase
           .from("credit_transactions")
-          .select("type, amount, order_id, created_at")
+          .select("id, type, amount, order_id, created_at")
           .eq("customer_credit_id", (credit as any).id)
-          .order("created_at", { ascending: true });
+          .order("created_at", { ascending: true })
+          .order("id", { ascending: true });
         if (txns && txns.length) {
           let running = 0;
           const saleTxns = (txns as any[]).filter((t) => t.order_id === sale.id);
@@ -176,12 +177,14 @@ const SalesHistoryPage = () => {
             if (saleTxns.length > 0 && t.order_id === sale.id && openingBalance === null) {
               openingBalance = running;
             }
-            running += t.type === "purchase" ? Number(t.amount) : -Number(t.amount);
+            const delta = t.type === "purchase" ? Number(t.amount) : -Number(t.amount);
+            running += delta;
+            if (t.order_id === sale.id) {
+              closingBalance = running;
+            }
           }
 
-          if (saleTxns.length > 0) {
-            closingBalance = running;
-          } else {
+          if (saleTxns.length === 0) {
             openingBalance = running;
             const creditAppliedMatch = sale.notes?.match(/Credit applied: UGX ([\d,]+)/i);
             const creditApplied = creditAppliedMatch ? Number(creditAppliedMatch[1].replace(/,/g, "")) : 0;
