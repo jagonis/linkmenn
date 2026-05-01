@@ -962,7 +962,10 @@ const POSPage = () => {
 
   const printReceipt = (orderId: string, customerName: string, items: CartItem[], total: number, payMethod: string, creditApplied: number, finalDue: number, previousBalance: number | null, lastPmt: { amount: number; date: string } | null, prescriptionRules: Record<string, any[]> = {}) => {
     const isCreditSale = payMethod === "credit";
-    const newBalance = isCreditSale ? (previousBalance ?? 0) + total - creditApplied : null;
+    const openingBalance = previousBalance ?? 0;
+    // Closing balance: credit sale adds to balance; any payment (creditApplied) reduces it
+    const closingBalance = openingBalance + (isCreditSale ? total : 0) - (creditApplied || 0);
+    const newBalance = isCreditSale ? closingBalance : null;
     const settingsRaw = localStorage.getItem("marvid_receipt_settings");
     const settings = settingsRaw ? JSON.parse(settingsRaw) : {
       businessName: "Marvid Pharmaceutical UG",
