@@ -3,8 +3,8 @@ import { useState, useEffect } from "react";
 const DEFAULT_SETTINGS = {
   businessName: "Maridallah Pharmacy LTD",
   tagline: "Your Health, Our Priority",
-  address: "Wilson Rd, Old Kampala, Kampala, Uganda",
-  phone: "+256 758 246905",
+  address: "Nkokonjeru T.C, Buikwe, Uganda",
+  phone: "+256 771 496814",
   email: "info.maridallahpharmltd@gmail.com",
   footerNote: "Thank you for choosing Maridallah Pharmacy LTD!",
   showLogo: true,
