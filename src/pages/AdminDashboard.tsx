@@ -18,6 +18,7 @@ import InventoryPage from "@/components/admin/InventoryPage";
 import OrdersPage from "@/components/admin/OrdersPage";
 import SalesReportPage from "@/components/admin/SalesReportPage";
 import SettingsPage from "@/components/admin/SettingsPage";
+import WhatsAppTemplatesPage from "@/components/admin/WhatsAppTemplatesPage";
 import POSPage from "@/components/admin/POSPage";
 import CustomerCreditsPage from "@/components/admin/CustomerCreditsPage";
 import ProductPreviewPage from "@/components/admin/ProductPreviewPage";
