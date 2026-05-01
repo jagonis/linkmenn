@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Printer, TrendingUp, TrendingDown, Scale, ChevronDown, ChevronRight } from "lucide-react";
+import BusinessBalanceCards from "./BusinessBalanceCards";
 
 interface LedgerEntry {
   account_name: string;
@@ -117,6 +118,7 @@ const BalanceSheetPage = () => {
 
   return (
     <div className="space-y-6">
+      <BusinessBalanceCards dateFrom={(() => { const d = new Date(asOfDate); d.setMonth(d.getMonth() - 1); return d.toISOString().split("T")[0]; })()} dateTo={asOfDate} label={viewMode === "pnl" ? "Profit & Loss" : "Balance Sheet"} />
       {/* Toggle + Controls */}
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex rounded-lg border border-border overflow-hidden">

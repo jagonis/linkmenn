@@ -10,6 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow
 } from "@/components/ui/table";
+import BusinessBalanceCards from "./BusinessBalanceCards";
 
 interface OrderWithItems {
   id: string;
@@ -249,6 +250,7 @@ const SalesReportPage = () => {
 
   return (
     <div className="space-y-6">
+      <BusinessBalanceCards dateFrom={dateFrom} dateTo={dateTo} label="Reporting Period" />
       {/* Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
         {[

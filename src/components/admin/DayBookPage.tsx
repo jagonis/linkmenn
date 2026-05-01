@@ -4,6 +4,7 @@ import { Calendar, Search, Filter, BookOpen, ArrowUpDown, ChevronDown, ChevronRi
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import BusinessBalanceCards from "./BusinessBalanceCards";
 
 interface VoucherEntry {
   id: string;
@@ -125,6 +126,7 @@ const DayBookPage = () => {
 
   return (
     <div className="space-y-6">
+      <BusinessBalanceCards dateFrom={dateFrom} dateTo={dateTo} label="Day Book" />
       {/* Summary Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <div className="bg-card rounded-xl border border-border p-4">
