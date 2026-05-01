@@ -129,7 +129,7 @@ const SalesHistoryPage = () => {
           </div>`).join("")}
         </div>
       `).join("")}
-      <div class="footer">Generated ${new Date().toLocaleString()} — Maridallah Pharmacy LTD</div>
+      <div class="footer">Generated ${new Date().toLocaleString()} — Maridallah Pharmacy LTD<br/><span style="font-weight:700;color:#666;">System Powered by TennaHub Technologies Limited · +256 745 368 426</span></div>
     </body></html>`);
     win.document.close();
     win.print();
@@ -230,7 +230,7 @@ const SalesHistoryPage = () => {
 
     const customerPhone = sale.phone.replace(/[^0-9]/g, "");
     const whatsappMsg = encodeURIComponent(
-      `Hi ${sale.customer_name}, here's your receipt from ${settings.businessName}:\n\nOrder: #${sale.id.slice(0, 8)}\nDate: ${saleDate.toLocaleString()}\n\nItems:\n${sale.order_items.map(item => `• ${getProductName(item.product_id)} ×${item.quantity} — UGX ${(item.unit_price * item.quantity).toLocaleString()}`).join("\n")}\n\nTotal: UGX ${sale.total.toLocaleString()}\nPayment: ${payLabel}\n\n${settings.footerNote}`
+      `Hi ${sale.customer_name}, here's your receipt from ${settings.businessName}:\n\nOrder: #${sale.id.slice(0, 8)}\nDate: ${saleDate.toLocaleString()}\n\nItems:\n${sale.order_items.map(item => `• ${getProductName(item.product_id)} ×${item.quantity} — UGX ${(item.unit_price * item.quantity).toLocaleString()}`).join("\n")}\n\nTotal: UGX ${sale.total.toLocaleString()}\nPayment: ${payLabel}\n\n${settings.footerNote}\n\n— System Powered by TennaHub Technologies Limited · +256745368426`
     );
     const whatsappUrl = `https://wa.me/${customerPhone}?text=${whatsappMsg}`;
     const qrData = encodeURIComponent(whatsappUrl);
