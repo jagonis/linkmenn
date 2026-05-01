@@ -1080,6 +1080,8 @@ const POSPage = () => {
           <div class="meta-row"><span class="meta-label">Customer</span><span class="meta-value">${customerName}${customerType === "wholesale" ? " (Wholesale)" : ""}</span></div>
           <div class="meta-row"><span class="meta-label">Date</span><span class="meta-value">${receiptDate.toLocaleDateString("en-UG", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}</span></div>
           <div class="meta-row"><span class="meta-label">Payment</span><span class="meta-value">${payMethod === "cash" ? "💵 Cash" : payMethod === "credit" ? "📝 Credit (On Account)" : "📱 Mobile Money"}</span></div>
+          <div class="meta-row"><span class="meta-label">Opening Balance</span><span class="meta-value">UGX ${openingBalance.toLocaleString()}</span></div>
+          <div class="meta-row"><span class="meta-label">Closing Balance</span><span class="meta-value" style="color:${closingBalance > 0 ? '#b91c1c' : '#15803d'}">UGX ${closingBalance.toLocaleString()}</span></div>
         </div>
         <div class="items-header"><span style="flex:1">Item</span><span style="width:45px;text-align:center">Qty</span><span style="width:90px;text-align:right">Amount</span></div>
         ${items.map(i => {
