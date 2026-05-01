@@ -289,29 +289,29 @@ const SettingsPage = () => {
               <p className="font-black text-base tracking-tight py-3">{receipt.businessName}</p>
             )}
           </div>
-          <div className="px-5 pt-3"></div>
-          <div className="border-t border-dashed border-border my-3" />
-          <p className="text-xs text-muted-foreground">Customer: John Doe</p>
-          <p className="text-xs text-muted-foreground">Date: {new Date().toLocaleString()}</p>
-          <p className="text-xs text-muted-foreground">Receipt #: REC-000123</p>
-          <div className="border-t border-dashed border-border my-3" />
-          <div className="flex justify-between text-xs font-bold">
-            <span>Item</span><span>Qty</span><span>Amount</span>
+          <div className="p-5 pt-3">
+            <p className="text-xs text-muted-foreground">Customer: John Doe</p>
+            <p className="text-xs text-muted-foreground">Date: {new Date().toLocaleString()}</p>
+            <p className="text-xs text-muted-foreground">Receipt #: REC-000123</p>
+            <div className="border-t border-dashed border-border my-3" />
+            <div className="flex justify-between text-xs font-bold">
+              <span>Item</span><span>Qty</span><span>Amount</span>
+            </div>
+            <div className="border-t border-dashed border-border my-1" />
+            <div className="flex justify-between text-xs"><span className="flex-1">Paracetamol 500mg</span><span className="w-8 text-center">2</span><span className="w-20 text-right">UGX 4,000</span></div>
+            <div className="flex justify-between text-xs"><span className="flex-1">Amoxicillin 250mg</span><span className="w-8 text-center">1</span><span className="w-20 text-right">UGX 8,500</span></div>
+            <div className="flex justify-between text-xs"><span className="flex-1">Vitamin C 1000mg</span><span className="w-8 text-center">3</span><span className="w-20 text-right">UGX 15,000</span></div>
+            <div className="border-t border-dashed border-border my-3" />
+            <div className="flex justify-between font-black text-sm"><span>TOTAL</span><span>UGX 27,500</span></div>
+            <div className="border-t border-dashed border-border my-3" />
+            <div className="text-center py-3 border-t-2 border-dashed border-border">
+              <div className="inline-block w-20 h-20 bg-muted rounded border border-border mb-1" />
+              <p className="text-[9px] text-muted-foreground">Scan to open receipt on WhatsApp</p>
+            </div>
+            <div className="border-t border-dashed border-border my-2" />
+            <p className="text-center text-xs text-muted-foreground">{receipt.footerNote}</p>
+            <p className="text-center text-[9px] text-muted-foreground mt-1">Powered by TennaHub Technologies Limited</p>
           </div>
-          <div className="border-t border-dashed border-border my-1" />
-          <div className="flex justify-between text-xs"><span className="flex-1">Paracetamol 500mg</span><span className="w-8 text-center">2</span><span className="w-20 text-right">UGX 4,000</span></div>
-          <div className="flex justify-between text-xs"><span className="flex-1">Amoxicillin 250mg</span><span className="w-8 text-center">1</span><span className="w-20 text-right">UGX 8,500</span></div>
-          <div className="flex justify-between text-xs"><span className="flex-1">Vitamin C 1000mg</span><span className="w-8 text-center">3</span><span className="w-20 text-right">UGX 15,000</span></div>
-          <div className="border-t border-dashed border-border my-3" />
-          <div className="flex justify-between font-black text-sm"><span>TOTAL</span><span>UGX 27,500</span></div>
-          <div className="border-t border-dashed border-border my-3" />
-          <div className="text-center py-3 border-t-2 border-dashed border-border">
-            <div className="inline-block w-20 h-20 bg-muted rounded border border-border mb-1" />
-            <p className="text-[9px] text-muted-foreground">Scan to open receipt on WhatsApp</p>
-          </div>
-          <div className="border-t border-dashed border-border my-2" />
-          <p className="text-center text-xs text-muted-foreground">{receipt.footerNote}</p>
-          <p className="text-center text-[9px] text-muted-foreground mt-1">Powered by TennaHub Technologies Limited</p>
         </div>
       </div>
 
