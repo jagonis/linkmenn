@@ -13,7 +13,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 interface Supplier { id: string; name: string; phone: string | null; address: string | null; contact_person: string | null; payment_terms: string | null; }
-interface Product { id: string; name: string; price: number; unit: string; buying_price: number | null; }
+interface Product { id: string; name: string; price: number; unit: string; buying_price: number | null; product_code: string | null; }
 interface LineItem {
   product_id: string; product_name: string; batch_number: string;
   mfg_date: string; expiry_date: string; quantity: number;
@@ -93,7 +93,7 @@ const StockPurchasePage = () => {
   const fetchData = async () => {
     const [{ data: s }, { data: p }] = await Promise.all([
       supabase.from("suppliers").select("id, name, phone, address, contact_person, payment_terms").order("name"),
-      supabase.from("medicines").select("id, name, price, unit, buying_price").order("name"),
+      supabase.from("medicines").select("id, name, price, unit, buying_price, product_code").order("name"),
     ]);
     setSuppliers((s || []) as Supplier[]);
     setProducts((p || []) as Product[]);
@@ -511,7 +511,13 @@ const StockPurchasePage = () => {
       const simplifiedImportName = record.product_name ? simplifyString(record.product_name) : "";
       
       const prod = products.find(p => {
+        // 1. Match by ID (UUID)
         if (record.product_id && p.id === record.product_id) return true;
+        // 2. Match by Product Code (exact)
+        if (record.product_id && p.product_code && p.product_code === record.product_id) return true;
+        // 3. Match by Name (exact)
+        if (record.product_name && p.name.toLowerCase() === record.product_name.toLowerCase()) return true;
+        // 4. Match by Name (fuzzy/simplified)
         if (simplifiedImportName && simplifyString(p.name) === simplifiedImportName) return true;
         return false;
       });
@@ -523,8 +529,8 @@ const StockPurchasePage = () => {
       const hasBothPrices = (record.net_rate !== undefined && record.rate !== undefined);
       
       return {
-        product_id: prod?.id || record.product_id || "",
-        product_name: record.product_name || prod?.name || "",
+        product_id: prod?.id || "",
+        product_name: prod?.name || record.product_name || record.product_id || "",
         batch_number: record.batch_number || "",
         expiry_date: normalizeDate(record.expiry_date || ""),
         quantity: qty,
