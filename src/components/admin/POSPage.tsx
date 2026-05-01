@@ -399,6 +399,22 @@ const POSPage = () => {
   const amountDue = total - creditToApply;
   const isBackdated = saleDate !== new Date().toISOString().split("T")[0];
 
+  // Auto-compute closing balance: opening + sale total − amount paid (unless user edited it)
+  useEffect(() => {
+    if (closingEdited) return;
+    const openingNum = manualOpeningBalance.trim() !== ""
+      ? Number(manualOpeningBalance) || 0
+      : (selectedCreditBalance ?? 0);
+    const paid = customer.payment_method === "credit"
+      ? 0
+      : (amountGiven.trim() !== "" ? Math.min(Number(amountGiven) || 0, amountDue) : amountDue);
+    const closing = openingNum + total - paid - creditToApply;
+    // Only autofill when there's a meaningful figure to show
+    if (manualOpeningBalance.trim() !== "" || (selectedCreditBalance ?? 0) > 0 || total > 0) {
+      setManualClosingBalance(String(Math.max(0, closing)));
+    }
+  }, [manualOpeningBalance, selectedCreditBalance, amountGiven, total, amountDue, creditToApply, customer.payment_method, closingEdited]);
+
   // Hold/Park current receipt
   const holdCurrentReceipt = useCallback(() => {
     if (cart.length === 0) { toast.error("Cart is empty — nothing to hold"); return; }
