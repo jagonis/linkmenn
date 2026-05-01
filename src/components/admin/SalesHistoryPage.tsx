@@ -243,8 +243,8 @@ const SalesHistoryPage = () => {
         @page { size: ${settings.paperWidth} auto; margin: 4mm; }
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body { font-family: 'Inter', -apple-system, sans-serif; font-size: ${settings.fontSize}; width: 100%; padding: 14px; color: #000; line-height: 1.6; font-weight: 700; -webkit-font-smoothing: antialiased; }
-        .header { padding-bottom: 14px; border-bottom: 1px dashed #ccc; margin-bottom: 14px; text-align: center; }
-        .header-logo { max-width: 100%; max-height: 110px; width: auto; height: auto; object-fit: contain; display: block; margin: 0 auto; }
+        .header { padding: 0 0 14px 0; border-bottom: 1px dashed #ccc; margin: -14px -14px 14px -14px; text-align: center; background: #fff; }
+        .header-logo { width: 100%; max-width: 100%; height: auto; max-height: 220px; object-fit: contain; display: block; margin: 0; padding: 6px 0; }
         .reprint-badge { text-align: center; background: #000; color: #fff; padding: 4px 8px; font-size: 10px; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; border-radius: 4px; margin-bottom: 10px; }
         .meta { background: transparent; padding: 0; margin-bottom: 14px; font-size: 12px; border-bottom: 1px dashed #ccc; padding-bottom: 10px; }
         .meta-row { display: flex; justify-content: flex-start; padding: 2px 0; }

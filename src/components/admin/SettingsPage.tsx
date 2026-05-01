@@ -89,8 +89,8 @@ const SettingsPage = () => {
         @page { size: ${receipt.paperWidth} auto; margin: 4mm; }
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body { font-family: 'Inter', -apple-system, sans-serif; font-size: ${receipt.fontSize}; width: 100%; padding: 14px; color: #0a0a0a; line-height: 1.6; font-weight: 500; }
-        .header { padding-bottom: 14px; border-bottom: 1px dashed #ccc; margin-bottom: 14px; text-align: center; }
-        .header-logo { max-width: 100%; max-height: 110px; width: auto; height: auto; object-fit: contain; display: block; margin: 0 auto; }
+        .header { padding: 0 0 14px 0; border-bottom: 1px dashed #ccc; margin: -14px -14px 14px -14px; text-align: center; background: #fff; }
+        .header-logo { width: 100%; max-width: 100%; height: auto; max-height: 220px; object-fit: contain; display: block; margin: 0; padding: 6px 0; }
         .meta { font-size: 12px; border-bottom: 1px dashed #ccc; padding-bottom: 10px; margin-bottom: 14px; }
         .meta-row { display: flex; justify-content: flex-start; padding: 2px 0; }
         .meta-label { color: #666; font-weight: 600; margin-right: 4px; }
@@ -275,43 +275,43 @@ const SettingsPage = () => {
       <div className="bg-card rounded-xl border border-border p-6">
         <h3 className="font-semibold text-lg mb-4">Live Preview</h3>
         <div
-          className="mx-auto bg-background border border-border rounded-lg p-5 shadow-sm"
+          className="mx-auto bg-background border border-border rounded-lg shadow-sm overflow-hidden"
           style={{ maxWidth: receipt.paperWidth === "210mm" ? "400px" : "300px", fontFamily: "'Inter', sans-serif", fontSize: receipt.fontSize }}
         >
-          <div className="text-center mb-2">
+          <div className="text-center" style={{ borderBottom: "1px dashed hsl(var(--border))" }}>
             {receipt.logoUrl ? (
               <img
                 src={receipt.logoUrl}
                 alt={receipt.businessName}
-                style={{ maxHeight: "90px", maxWidth: "100%", objectFit: "contain" }}
-                className="mx-auto"
+                style={{ width: "100%", maxHeight: "180px", objectFit: "contain", display: "block", padding: "6px 0" }}
               />
             ) : (
-              <p className="font-black text-base tracking-tight">{receipt.businessName}</p>
+              <p className="font-black text-base tracking-tight py-3">{receipt.businessName}</p>
             )}
           </div>
-          <div className="border-t border-dashed border-border my-3" />
-          <p className="text-xs text-muted-foreground">Customer: John Doe</p>
-          <p className="text-xs text-muted-foreground">Date: {new Date().toLocaleString()}</p>
-          <p className="text-xs text-muted-foreground">Receipt #: REC-000123</p>
-          <div className="border-t border-dashed border-border my-3" />
-          <div className="flex justify-between text-xs font-bold">
-            <span>Item</span><span>Qty</span><span>Amount</span>
+          <div className="p-5 pt-3">
+            <p className="text-xs text-muted-foreground">Customer: John Doe</p>
+            <p className="text-xs text-muted-foreground">Date: {new Date().toLocaleString()}</p>
+            <p className="text-xs text-muted-foreground">Receipt #: REC-000123</p>
+            <div className="border-t border-dashed border-border my-3" />
+            <div className="flex justify-between text-xs font-bold">
+              <span>Item</span><span>Qty</span><span>Amount</span>
+            </div>
+            <div className="border-t border-dashed border-border my-1" />
+            <div className="flex justify-between text-xs"><span className="flex-1">Paracetamol 500mg</span><span className="w-8 text-center">2</span><span className="w-20 text-right">UGX 4,000</span></div>
+            <div className="flex justify-between text-xs"><span className="flex-1">Amoxicillin 250mg</span><span className="w-8 text-center">1</span><span className="w-20 text-right">UGX 8,500</span></div>
+            <div className="flex justify-between text-xs"><span className="flex-1">Vitamin C 1000mg</span><span className="w-8 text-center">3</span><span className="w-20 text-right">UGX 15,000</span></div>
+            <div className="border-t border-dashed border-border my-3" />
+            <div className="flex justify-between font-black text-sm"><span>TOTAL</span><span>UGX 27,500</span></div>
+            <div className="border-t border-dashed border-border my-3" />
+            <div className="text-center py-3 border-t-2 border-dashed border-border">
+              <div className="inline-block w-20 h-20 bg-muted rounded border border-border mb-1" />
+              <p className="text-[9px] text-muted-foreground">Scan to open receipt on WhatsApp</p>
+            </div>
+            <div className="border-t border-dashed border-border my-2" />
+            <p className="text-center text-xs text-muted-foreground">{receipt.footerNote}</p>
+            <p className="text-center text-[9px] text-muted-foreground mt-1">Powered by TennaHub Technologies Limited</p>
           </div>
-          <div className="border-t border-dashed border-border my-1" />
-          <div className="flex justify-between text-xs"><span className="flex-1">Paracetamol 500mg</span><span className="w-8 text-center">2</span><span className="w-20 text-right">UGX 4,000</span></div>
-          <div className="flex justify-between text-xs"><span className="flex-1">Amoxicillin 250mg</span><span className="w-8 text-center">1</span><span className="w-20 text-right">UGX 8,500</span></div>
-          <div className="flex justify-between text-xs"><span className="flex-1">Vitamin C 1000mg</span><span className="w-8 text-center">3</span><span className="w-20 text-right">UGX 15,000</span></div>
-          <div className="border-t border-dashed border-border my-3" />
-          <div className="flex justify-between font-black text-sm"><span>TOTAL</span><span>UGX 27,500</span></div>
-          <div className="border-t border-dashed border-border my-3" />
-          <div className="text-center py-3 border-t-2 border-dashed border-border">
-            <div className="inline-block w-20 h-20 bg-muted rounded border border-border mb-1" />
-            <p className="text-[9px] text-muted-foreground">Scan to open receipt on WhatsApp</p>
-          </div>
-          <div className="border-t border-dashed border-border my-2" />
-          <p className="text-center text-xs text-muted-foreground">{receipt.footerNote}</p>
-          <p className="text-center text-[9px] text-muted-foreground mt-1">Powered by TennaHub Technologies Limited</p>
         </div>
       </div>
 

@@ -302,8 +302,8 @@ const StockPurchasePage = () => {
         @page { size: ${effectivePaper} auto; margin: 8mm; }
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body { font-family: 'Inter', Arial, sans-serif; font-size: ${settings.fontSize}; padding: 14px; color: #0a0a0a; line-height: 1.6; }
-        .header { padding-bottom: 12px; border-bottom: 1px dashed #ccc; margin-bottom: 12px; text-align: center; }
-        .header-logo { max-width: 100%; max-height: 110px; width: auto; height: auto; object-fit: contain; display: block; margin: 0 auto; }
+        .header { padding: 0 0 12px 0; border-bottom: 1px dashed #ccc; margin: -14px -14px 12px -14px; text-align: center; background: #fff; }
+        .header-logo { width: 100%; max-width: 100%; height: auto; max-height: 240px; object-fit: contain; display: block; margin: 0; padding: 6px 0; }
         .title { text-align: center; font-size: 14px; font-weight: 800; margin: 12px 0; text-transform: uppercase; letter-spacing: 1px; }
         .meta { background: #f0f2f5; border-radius: 6px; padding: 10px; margin-bottom: 12px; font-size: 11px; }
         .meta-row { display: flex; justify-content: space-between; padding: 2px 0; }
