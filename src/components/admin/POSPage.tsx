@@ -121,6 +121,9 @@ const POSPage = () => {
   const [applyCreditAmount, setApplyCreditAmount] = useState("");
   const [lastPaymentInfo, setLastPaymentInfo] = useState<{ amount: number; date: string } | null>(null);
   const [customerType, setCustomerType] = useState<"retail" | "wholesale">("retail");
+  // Manual balance override (opening = before this sale, closing = after this sale)
+  const [manualOpeningBalance, setManualOpeningBalance] = useState("");
+  const [manualClosingBalance, setManualClosingBalance] = useState("");
 
   const [saleDate, setSaleDate] = useState(() => new Date().toISOString().split("T")[0]);
   const [saleTime, setSaleTime] = useState(() => {
