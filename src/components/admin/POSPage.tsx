@@ -1029,6 +1029,8 @@ const POSPage = () => {
       printReceipt(order.id, customer.name, cartSnapshot, total, customer.payment_method, creditToApply, amountDue, openingForReceipt, lastPaymentInfo, prescriptionRules);
       lastReceiptRef.current = () => printReceipt(order.id, customer.name, cartSnapshot, total, customer.payment_method, creditToApply, amountDue, openingForReceipt, lastPaymentInfo, prescriptionRules);
 
+      if (editingSaleId) toast.success(`Sale #${editingSaleId.slice(0, 8).toUpperCase()} updated`);
+      setEditingSaleId(null);
       setCart([]);
       setCheckoutOpen(false);
       setCustomer({ name: "", phone: "", address: "", district: "Kampala", payment_method: "cash", payment_phone: "", notes: "" });
