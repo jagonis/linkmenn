@@ -155,15 +155,39 @@ const StockPurchasePage = () => {
 
   const loadPurchaseItems = async (voucherId: string) => {
     if (purchaseItems[voucherId]) return purchaseItems[voucherId];
-    const [invoiceRes, ledgerRes, voucherItemsRes] = await Promise.all([
+    const [invoiceRes, ledgerRes, voucherItemsRes, grnRes] = await Promise.all([
       supabase.from("purchase_invoices").select("*").eq("voucher_id", voucherId).maybeSingle(),
       supabase.from("journal_lines").select("*").eq("journal_id", voucherId),
       supabase.from("voucher_items").select("*, medicines(name, unit)").eq("voucher_id", voucherId),
+      supabase.from("goods_received_notes").select("id").eq("journal_id", voucherId).maybeSingle(),
     ]);
+
+    // Fallback: if there are no voucher_items but there is a linked GRN,
+    // load the GRN lines and present them in the same shape as voucher_items
+    // so prints, expanded view and totals all work consistently.
+    let voucherItems: any[] = voucherItemsRes.data || [];
+    if (voucherItems.length === 0 && grnRes.data?.id) {
+      const { data: grnLines } = await supabase
+        .from("grn_lines")
+        .select("id, qty_received, rate, total, batch_number, expiry_date, medicines(name, unit)")
+        .eq("grn_id", grnRes.data.id);
+      voucherItems = (grnLines || []).map((g: any) => ({
+        id: g.id,
+        quantity: g.qty_received,
+        rate: g.rate,
+        amount: g.total ?? Number(g.qty_received) * Number(g.rate),
+        description: g.medicines?.name,
+        batch_number: g.batch_number,
+        expiry_date: g.expiry_date,
+        medicines: g.medicines,
+        products: g.medicines,
+      }));
+    }
+
     const loadedItems = [
       ...(invoiceRes.data ? [{ type: "invoice", ...invoiceRes.data }] : []),
       ...(ledgerRes.data || []).map((l: any) => ({ type: "ledger", ...l })),
-      ...(voucherItemsRes.data || []).map((v: any) => ({ type: "item", ...v })),
+      ...voucherItems.map((v: any) => ({ type: "item", ...v })),
     ];
     setPurchaseItems(prev => ({ ...prev, [voucherId]: loadedItems }));
     return loadedItems;
@@ -226,30 +250,56 @@ const StockPurchasePage = () => {
 
     const itemsTableHtml = purchasedItems.length > 0 ? `
       <div style="margin:12px 0;">
-        <p style="font-weight:800;font-size:12px;margin-bottom:6px;">Items Purchased</p>
-        <table style="width:100%;border-collapse:collapse;font-size:11px;">
+        <p style="font-weight:800;font-size:12px;margin-bottom:6px;">Items Purchased (${purchasedItems.length})</p>
+        <table style="width:100%;border-collapse:collapse;font-size:10px;">
           <thead><tr style="border-bottom:1px solid #ccc;">
             <th style="text-align:left;padding:4px 2px;">#</th>
             <th style="text-align:left;padding:4px 2px;">Product</th>
+            <th style="text-align:left;padding:4px 2px;">Batch / Exp</th>
             <th style="text-align:right;padding:4px 2px;">Qty</th>
             <th style="text-align:right;padding:4px 2px;">Rate</th>
             <th style="text-align:right;padding:4px 2px;">Amount</th>
           </tr></thead>
-          <tbody>${purchasedItems.map((item: any, idx: number) => `
-            <tr style="border-bottom:1px solid #eee;">
+          <tbody>${purchasedItems.map((item: any, idx: number) => {
+            const name = item.products?.name || item.medicines?.name || item.description || "—";
+            const unit = item.products?.unit || item.medicines?.unit || "";
+            const batch = item.batch_number ? `${item.batch_number}` : "";
+            const exp = item.expiry_date ? new Date(item.expiry_date).toLocaleDateString("en-GB", { month: "short", year: "2-digit" }) : "";
+            const batchExp = [batch, exp].filter(Boolean).join(" / ");
+            return `
+            <tr style="border-bottom:1px solid #eee;vertical-align:top;">
               <td style="padding:3px 2px;">${idx + 1}</td>
-              <td style="padding:3px 2px;">${item.products?.name || item.description || "—"}</td>
+              <td style="padding:3px 2px;">${name}${unit ? ` <span style='color:#888;'>(${unit})</span>` : ""}</td>
+              <td style="padding:3px 2px;font-size:9px;color:#555;">${batchExp || "—"}</td>
               <td style="text-align:right;padding:3px 2px;">${item.quantity}</td>
-              <td style="text-align:right;padding:3px 2px;">UGX ${Number(item.rate).toLocaleString()}</td>
-              <td style="text-align:right;padding:3px 2px;font-weight:600;">UGX ${Number(item.amount).toLocaleString()}</td>
-            </tr>`).join("")}
+              <td style="text-align:right;padding:3px 2px;">${Number(item.rate).toLocaleString()}</td>
+              <td style="text-align:right;padding:3px 2px;font-weight:600;">${Number(item.amount).toLocaleString()}</td>
+            </tr>`;
+          }).join("")}
           </tbody>
         </table>
+      </div>` : `<div style="padding:12px;text-align:center;color:#999;font-size:11px;font-style:italic;">No item details available for this purchase.</div>`;
+
+    const useWide = purchasedItems.length > 4;
+    const effectivePaper = useWide ? "210mm" : settings.paperWidth;
+
+    const invoiceMetaHtml = invoice ? `
+      <div style="margin-bottom:12px;padding:10px;border:1px solid #e5e7eb;border-radius:6px;background:#fafafa;">
+        <p style="font-weight:800;font-size:11px;margin-bottom:6px;text-transform:uppercase;letter-spacing:0.5px;color:#1F617A;">Invoice Details</p>
+        <div style="font-size:11px;display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;">
+          <div><span style="color:#666;">Invoice #:</span> <strong>${(invoice as any).invoice_number || invoiceNum || "N/A"}</strong></div>
+          <div><span style="color:#666;">Status:</span> <strong>${((invoice as any).status || "").toUpperCase()}</strong></div>
+          <div><span style="color:#666;">Invoice Date:</span> <strong>${(invoice as any).invoice_date ? format(new Date((invoice as any).invoice_date), "dd MMM yyyy") : "—"}</strong></div>
+          <div><span style="color:#666;">Due Date:</span> <strong>${(invoice as any).due_date ? format(new Date((invoice as any).due_date), "dd MMM yyyy") : "Not set"}</strong></div>
+          <div><span style="color:#666;">Total:</span> <strong>UGX ${Number((invoice as any).total_amount || 0).toLocaleString()}</strong></div>
+          <div><span style="color:#666;">Paid:</span> <strong>UGX ${Number((invoice as any).amount_paid || 0).toLocaleString()}</strong></div>
+          <div><span style="color:#666;">Due:</span> <strong style="color:#b91c1c;">UGX ${Number((invoice as any).amount_due || 0).toLocaleString()}</strong></div>
+        </div>
       </div>` : "";
 
     const receiptHtml = `<html><head><title>Purchase Receipt</title>
       <style>
-        @page { size: ${settings.paperWidth} auto; margin: 4mm; }
+        @page { size: ${effectivePaper} auto; margin: 8mm; }
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body { font-family: 'Inter', Arial, sans-serif; font-size: ${settings.fontSize}; padding: 14px; color: #0a0a0a; line-height: 1.6; }
         .header { padding-bottom: 12px; border-bottom: 1px dashed #ccc; margin-bottom: 12px; }
@@ -279,8 +329,8 @@ const StockPurchasePage = () => {
           <div class="meta-row"><span class="meta-label">Supplier</span><span class="meta-value">${purchase.party_name || "N/A"}</span></div>
           <div class="meta-row"><span class="meta-label">Invoice #</span><span class="meta-value">${invoiceNum}</span></div>
           <div class="meta-row"><span class="meta-label">Date</span><span class="meta-value">${format(new Date(purchase.voucher_date), "dd MMM yyyy")}</span></div>
-          ${invoice ? `<div class="meta-row"><span class="meta-label">Payment</span><span class="meta-value">${(invoice as any).status?.toUpperCase()}</span></div>` : ""}
         </div>
+        ${invoiceMetaHtml}
         ${itemsTableHtml}
         <div class="total">
           <div class="total-row"><span class="total-label">TOTAL AMOUNT</span><span class="total-value">UGX ${totalAmt.toLocaleString()}</span></div>
@@ -288,13 +338,14 @@ const StockPurchasePage = () => {
         </div>
         <div class="footer">
           <p>Printed on ${new Date().toLocaleDateString("en-UG", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}</p>
-          <p style="margin-top:4px;">Powered by TennaHub Technologies Limited</p>
+          <p style="margin-top:4px;font-weight:700;color:#1F617A;">System Powered by TennaHub Technologies Limited · +256745368426</p>
         </div>
         <div class="no-print" style="text-align:center;margin-top:16px;">
           <button onclick="window.print()" style="background:#1F617A;color:white;border:none;padding:10px 24px;border-radius:8px;font-weight:700;cursor:pointer;">🖨️ Print</button>
         </div>
       </body></html>`;
-    const win = window.open("", "_blank", "width=420,height=600");
+    const winWidth = useWide ? 820 : 480;
+    const win = window.open("", "_blank", `width=${winWidth},height=720`);
     if (win) { win.document.write(receiptHtml); win.document.close(); setTimeout(() => win.print(), 500); }
   };
 
@@ -885,7 +936,10 @@ const StockPurchasePage = () => {
                               </div>
                             )}
                             <div className="flex justify-end">
-                              <Button size="sm" variant="outline" className="gap-1.5" onClick={() => printPurchaseReceipt(purchase)}>
+                              <Button size="sm" variant="outline" className="gap-1.5" onClick={async () => {
+                                const its = await loadPurchaseItems(purchase.id);
+                                printPurchaseReceipt(purchase, its);
+                              }}>
                                 <Printer className="h-3.5 w-3.5" /> Reprint Receipt
                               </Button>
                             </div>
