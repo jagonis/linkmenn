@@ -944,6 +944,7 @@ const POSPage = () => {
           amount: total,
           description: `POS Sale #${order.id.slice(0, 8)} - ${cart.length} items${customerType === "wholesale" ? " (Wholesale)" : ""}${isBackdated ? ` [Backdated: ${saleDate}]` : ""}${manualClose !== null ? ` [Manual balance set: UGX ${manualClose.toLocaleString()}]` : ""}`,
           order_id: order.id,
+          ...(preservedPurchaseAt ? { created_at: preservedPurchaseAt } : (isBackdated ? { created_at: saleDatetime } : {})),
         } as any);
 
         if (creditToApply > 0) {
@@ -953,6 +954,7 @@ const POSPage = () => {
             amount: creditToApply,
             description: `Credit applied to order #${order.id.slice(0, 8)}`,
             order_id: order.id,
+            ...(preservedPaymentAt ? { created_at: preservedPaymentAt } : (isBackdated ? { created_at: saleDatetime } : {})),
           } as any);
         }
       } else {
