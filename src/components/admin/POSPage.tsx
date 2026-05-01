@@ -113,6 +113,7 @@ const POSPage = () => {
   const [pastReceipts, setPastReceipts] = useState<any[]>([]);
   const [pastReceiptsLoading, setPastReceiptsLoading] = useState(false);
   const pastReceiptsSearchRef = useRef<HTMLInputElement>(null);
+  const checkoutInFlightRef = useRef(false);
 
   const [customerSearch, setCustomerSearch] = useState("");
   const [customerSuggestions, setCustomerSuggestions] = useState<CustomerSuggestion[]>([]);
@@ -764,6 +765,7 @@ const POSPage = () => {
   };
 
   const handleCheckout = async () => {
+    if (checkoutInFlightRef.current || submitting) return;
     if (!customer.name || !customer.phone) {
       toast.error("Customer name and phone are required");
       return;
@@ -777,6 +779,7 @@ const POSPage = () => {
     }
 
     setSubmitting(true);
+    checkoutInFlightRef.current = true;
     try {
       const saleDatetime = new Date(`${saleDate}T${saleTime}:00`).toISOString();
       let preservedPurchaseAt: string | null = null;
@@ -1011,24 +1014,54 @@ const POSPage = () => {
 
       try {
         const voucherNumber = `SV-${order.id.slice(0, 8).toUpperCase()}`;
-        const { data: voucher } = await supabase.from("journals").insert({
-          voucher_number: voucherNumber,
-          voucher_type: "sales",
-          party_name: customer.name,
-          party_phone: customer.phone,
-          narration: `POS Sale - ${cart.length} items`,
-          total_amount: total,
-          reference_id: order.id,
-          created_by: user!.id,
-          voucher_date: saleDatetime,
-        } as any).select().single();
+        let voucherId: string | null = null;
 
-        if (voucher) {
+        if (editingSaleId) {
+          const { data: existingVoucher } = await supabase
+            .from("journals")
+            .select("id")
+            .eq("reference_id", order.id)
+            .maybeSingle();
+
+          if (existingVoucher) {
+            voucherId = (existingVoucher as any).id;
+            await supabase.from("journal_lines").delete().eq("journal_id", voucherId);
+            await supabase.from("voucher_items").delete().eq("voucher_id", voucherId);
+            await supabase.from("journals").update({
+              voucher_number: voucherNumber,
+              voucher_type: "sales",
+              party_name: customer.name,
+              party_phone: customer.phone,
+              narration: `POS Sale - ${cart.length} items`,
+              total_amount: total,
+              created_by: user!.id,
+              voucher_date: saleDatetime,
+              updated_at: new Date().toISOString(),
+            } as any).eq("id", voucherId);
+          }
+        }
+
+        if (!voucherId) {
+          const { data: voucher } = await supabase.from("journals").insert({
+            voucher_number: voucherNumber,
+            voucher_type: "sales",
+            party_name: customer.name,
+            party_phone: customer.phone,
+            narration: `POS Sale - ${cart.length} items`,
+            total_amount: total,
+            reference_id: order.id,
+            created_by: user!.id,
+            voucher_date: saleDatetime,
+          } as any).select().single();
+          voucherId = (voucher as any)?.id ?? null;
+        }
+
+        if (voucherId) {
           await supabase.from("journal_lines").insert([
-            { journal_id: (voucher as any).id, account_name: "Cash/Bank", account_type: "asset", debit: amountDue, credit: 0, narration: `Sale to ${customer.name}`, entry_date: saleDatetime },
-            { journal_id: (voucher as any).id, account_name: "Sales Revenue", account_type: "income", debit: 0, credit: total, narration: `Sale to ${customer.name}`, entry_date: saleDatetime },
-            ...(creditToApply > 0 ? [{ journal_id: (voucher as any).id, account_name: "Accounts Receivable", account_type: "asset", debit: 0, credit: creditToApply, narration: `Credit applied`, entry_date: saleDatetime }] : []),
-            ...(customer.payment_method === "credit" ? [{ journal_id: (voucher as any).id, account_name: "Accounts Receivable", account_type: "asset", debit: total, credit: 0, narration: `Credit sale to ${customer.name}`, entry_date: saleDatetime }] : []),
+            { journal_id: voucherId, account_name: "Cash/Bank", account_type: "asset", debit: amountDue, credit: 0, narration: `Sale to ${customer.name}`, entry_date: saleDatetime },
+            { journal_id: voucherId, account_name: "Sales Revenue", account_type: "income", debit: 0, credit: total, narration: `Sale to ${customer.name}`, entry_date: saleDatetime },
+            ...(creditToApply > 0 ? [{ journal_id: voucherId, account_name: "Accounts Receivable", account_type: "asset", debit: 0, credit: creditToApply, narration: `Credit applied`, entry_date: saleDatetime }] : []),
+            ...(customer.payment_method === "credit" ? [{ journal_id: voucherId, account_name: "Accounts Receivable", account_type: "asset", debit: total, credit: 0, narration: `Credit sale to ${customer.name}`, entry_date: saleDatetime }] : []),
           ] as any);
         }
       } catch (ledgerErr) { console.error("Ledger auto-entry failed:", ledgerErr); }
@@ -1063,15 +1096,17 @@ const POSPage = () => {
       toast.error(err.message || "Failed to create order");
     } finally {
       setSubmitting(false);
+      checkoutInFlightRef.current = false;
     }
   };
 
   const printReceipt = (orderId: string, customerName: string, items: CartItem[], total: number, payMethod: string, creditApplied: number, finalDue: number, previousBalance: number | null, lastPmt: { amount: number; date: string } | null, prescriptionRules: Record<string, any[]> = {}) => {
     const isCreditSale = payMethod === "credit";
     const openingBalance = previousBalance ?? 0;
-    // Closing balance: credit sale adds to balance; any payment (creditApplied) reduces it
-    const closingBalance = openingBalance + (isCreditSale ? total : 0) - (creditApplied || 0);
-    const newBalance = isCreditSale ? closingBalance : null;
+    const cashPaid = isCreditSale ? 0 : finalDue;
+    const totalPaidNow = (creditApplied || 0) + cashPaid;
+    const closingBalance = Math.max(0, openingBalance + total - totalPaidNow);
+    const newBalance = closingBalance;
     const settingsRaw = localStorage.getItem("marvid_receipt_settings");
     const settings = settingsRaw ? JSON.parse(settingsRaw) : {
       businessName: "Maridallah Pharmacy LTD",
