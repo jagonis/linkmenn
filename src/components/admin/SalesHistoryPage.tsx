@@ -154,7 +154,7 @@ const SalesHistoryPage = () => {
       .select("*")
       .eq("order_id", sale.id);
 
-    // Compute opening/closing balance from credit_transactions ledger
+    // Compute opening/closing balance from credit ledger + sale payment details
     let openingBalance: number | null = null;
     let closingBalance: number | null = null;
     try {
@@ -171,14 +171,22 @@ const SalesHistoryPage = () => {
           .order("created_at", { ascending: true });
         if (txns && txns.length) {
           let running = 0;
+          const saleTxns = (txns as any[]).filter((t) => t.order_id === sale.id);
           for (const t of txns as any[]) {
-            if (t.order_id === sale.id) {
-              if (openingBalance === null) openingBalance = running;
+            if (saleTxns.length > 0 && t.order_id === sale.id && openingBalance === null) {
+              openingBalance = running;
             }
             running += t.type === "purchase" ? Number(t.amount) : -Number(t.amount);
-            if (t.order_id === sale.id) {
-              closingBalance = running;
-            }
+          }
+
+          if (saleTxns.length > 0) {
+            closingBalance = running;
+          } else {
+            openingBalance = running;
+            const creditAppliedMatch = sale.notes?.match(/Credit applied: UGX ([\d,]+)/i);
+            const creditApplied = creditAppliedMatch ? Number(creditAppliedMatch[1].replace(/,/g, "")) : 0;
+            const cashPaid = sale.payment_method === "credit" ? 0 : Math.max(sale.total - creditApplied, 0);
+            closingBalance = Math.max(0, running + sale.total - creditApplied - cashPaid);
           }
         }
       }
