@@ -1754,6 +1754,45 @@ const POSPage = () => {
                   )}
                 </div>
               )}
+
+              {/* Manual Opening / Closing Balance Override */}
+              <div className="bg-amber-50 dark:bg-amber-950/20 border border-amber-300 dark:border-amber-800 rounded-lg p-3 space-y-2">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-bold text-amber-900 dark:text-amber-200 uppercase tracking-wide">📒 Manual Account Balance (Optional)</p>
+                  <span className="text-[10px] text-amber-700 dark:text-amber-400 font-semibold">Set once — auto-tracks after</span>
+                </div>
+                <p className="text-[11px] text-amber-800 dark:text-amber-300 leading-snug">
+                  Enter the customer's balance from a paper book. The system will lock it in and auto-update on every future sale.
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="text-[11px] font-semibold text-amber-900 dark:text-amber-200 mb-1 block">Old Balance (UGX)</label>
+                    <Input
+                      type="number"
+                      value={manualOpeningBalance}
+                      onChange={(e) => setManualOpeningBalance(e.target.value)}
+                      placeholder={selectedCreditBalance !== null ? `Current: ${selectedCreditBalance.toLocaleString()}` : "e.g. 300"}
+                      className="h-9 text-sm bg-background"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-semibold text-amber-900 dark:text-amber-200 mb-1 block">New Balance (UGX)</label>
+                    <Input
+                      type="number"
+                      value={manualClosingBalance}
+                      onChange={(e) => setManualClosingBalance(e.target.value)}
+                      placeholder="e.g. 2000"
+                      className="h-9 text-sm bg-background"
+                    />
+                  </div>
+                </div>
+                {(manualOpeningBalance || manualClosingBalance) && (
+                  <p className="text-[11px] text-amber-900 dark:text-amber-200 font-semibold pt-1 border-t border-amber-200 dark:border-amber-800">
+                    ✓ Account will be set to UGX {(Number(manualClosingBalance) || 0).toLocaleString()} after this sale
+                  </p>
+                )}
+              </div>
+
               <div>
                 <label className="text-sm font-medium mb-1 block">Notes</label>
                 <Input value={customer.notes} onChange={(e) => setCustomer({ ...customer, notes: e.target.value })} placeholder="Optional" />
