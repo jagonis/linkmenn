@@ -346,15 +346,22 @@ const SalesHistoryPage = () => {
       await supabase.from("order_prescriptions").delete().eq("order_id", sale.id);
       await supabase.from("order_items").delete().eq("order_id", sale.id);
       await supabase.from("credit_transactions").delete().eq("order_id", sale.id);
-      // Delete voucher and ledger entries
-      const { data: voucher } = await supabase.from("journals").select("id").eq("reference_id", sale.id).maybeSingle();
-      if (voucher) {
-        await supabase.from("journal_lines").delete().eq("journal_id", (voucher as any).id);
-        await supabase.from("voucher_items").delete().eq("voucher_id", (voucher as any).id);
-        await supabase.from("journals").delete().eq("id", (voucher as any).id);
+      // Delete ALL voucher and ledger entries linked to this sale (handles duplicates from prior edits)
+      const { data: vouchers } = await supabase.from("journals").select("id").eq("reference_id", sale.id);
+      const voucherIds = (vouchers || []).map((v: any) => v.id);
+      if (voucherIds.length) {
+        await supabase.from("journal_lines").delete().in("journal_id", voucherIds);
+        await supabase.from("voucher_items").delete().in("voucher_id", voucherIds);
+        await supabase.from("journals").delete().in("id", voucherIds);
       }
       await supabase.from("orders").delete().eq("id", sale.id);
-      toast.success(`Sale #${sale.id.slice(0, 8)} deleted and stock restored`);
+      // Log notification
+      await supabase.from("notifications").insert({
+        type: "info",
+        title: "Sale deleted",
+        message: `Sale #${sale.id.slice(0, 8)} for ${sale.customer_name} (UGX ${Number(sale.total).toLocaleString()}) was deleted and stock restored.`,
+      });
+      toast.success(`Sale #${sale.id.slice(0, 8)} deleted, ${voucherIds.length} ledger entr${voucherIds.length === 1 ? "y" : "ies"} cleared, stock restored`);
       fetchSales();
     } catch (err: any) {
       toast.error(err.message || "Failed to delete sale");
