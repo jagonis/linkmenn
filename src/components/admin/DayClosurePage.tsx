@@ -9,7 +9,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import AdminLayout from "./AdminLayout";
 
 const DayClosurePage = () => {
   const [loading, setLoading] = useState(true);
@@ -140,10 +139,14 @@ const DayClosurePage = () => {
     }
   };
 
-  if (loading) return <AdminLayout title="Day Closure"><div className="p-8 text-center">Calculating daily totals...</div></AdminLayout>;
+  if (loading) return <div className="p-8 text-center">Calculating daily totals...</div>;
 
   return (
-    <AdminLayout title="Day Closure & Reconciliation" subtitle="Close your books for the day and allocate funds">
+    <div className="space-y-6">
+      <div className="mb-4">
+        <h2 className="text-xl font-bold">Day Closure & Reconciliation</h2>
+        <p className="text-xs text-muted-foreground">Close your books for the day and allocate funds</p>
+      </div>
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Statistics Column */}
         <div className="lg:col-span-2 space-y-6">
@@ -255,7 +258,7 @@ const DayClosurePage = () => {
           </Card>
         </div>
       </div>
-    </AdminLayout>
+    </div>
   );
 };
 

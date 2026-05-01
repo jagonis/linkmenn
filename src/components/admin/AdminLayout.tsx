@@ -4,7 +4,7 @@ import {
   LayoutDashboard, Package, ShoppingBag, FileText, LogOut, Settings, X,
   Menu, ShoppingCart, Users, Eye, BarChart3, History, Pill,
   BookOpen, AlertTriangle, Layers, Truck, PackagePlus,
-  Wifi, WifiOff, Maximize, Minimize, MessageCircle
+  Wifi, WifiOff, Maximize, Minimize, MessageCircle, Lock
 } from "lucide-react";
 // Button not needed in layout
 import { useAuth } from "@/contexts/AuthContext";

@@ -2,13 +2,11 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { startOfMonth, endOfMonth, subMonths } from "date-fns";
 import { 
-  TrendingUp, TrendingDown, DollarSign, Calendar, 
-  ArrowUpRight, ArrowDownLeft, Printer
+  ArrowUpRight, ArrowDownLeft
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import AdminLayout from "./AdminLayout";
 
 interface PnLData {
   income: { name: string; amount: number }[];
@@ -89,10 +87,12 @@ const ProfitAndLossPage = () => {
   useEffect(() => { fetchPnL(); }, [dateRange]);
 
   return (
-    <AdminLayout 
-      title="Profit & Loss Statement" 
-      subtitle="Income and Expense analysis"
-      actions={
+    <div className="space-y-6">
+      <div className="flex items-center justify-between mb-4">
+        <div>
+          <h2 className="text-xl font-bold">Profit & Loss Statement</h2>
+          <p className="text-xs text-muted-foreground">Income and Expense analysis</p>
+        </div>
         <div className="flex items-center gap-2">
           <Select value={dateRange} onValueChange={setDateRange}>
             <SelectTrigger className="w-[180px]">
@@ -105,13 +105,9 @@ const ProfitAndLossPage = () => {
               <SelectItem value="last_3_months">Last 3 Months</SelectItem>
             </SelectContent>
           </Select>
-          <Button variant="outline" size="sm" onClick={() => window.print()} className="gap-2">
-            <Printer className="h-4 w-4" /> Print
-          </Button>
+          <Button variant="outline" size="sm" onClick={() => window.print()}>Print</Button>
         </div>
-      }
-    >
-      <div className="space-y-6">
+      </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <Card className="bg-emerald-50 dark:bg-emerald-950/20 border-emerald-100 dark:border-emerald-800">
             <CardHeader className="pb-2 text-emerald-600 dark:text-emerald-400 font-bold">
@@ -176,7 +172,7 @@ const ProfitAndLossPage = () => {
           </Card>
         </div>
       </div>
-    </AdminLayout>
+    </div>
   );
 };
 
