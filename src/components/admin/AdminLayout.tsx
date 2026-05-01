@@ -4,7 +4,7 @@ import {
   LayoutDashboard, Package, ShoppingBag, FileText, LogOut, Settings, X,
   Menu, ShoppingCart, Users, Eye, BarChart3, History, Pill,
   BookOpen, AlertTriangle, Layers, Truck, PackagePlus,
-  Wifi, WifiOff, Maximize, Minimize
+  Wifi, WifiOff, Maximize, Minimize, MessageCircle
 } from "lucide-react";
 // Button not needed in layout
 import { useAuth } from "@/contexts/AuthContext";
@@ -32,6 +32,7 @@ const navItems = [
   { label: "Customer Accounts", icon: Users, path: "/admin/credits", shortcut: "0" },
   { label: "Customer Analytics", icon: BarChart3, path: "/admin/analytics", shortcut: "" },
   { label: "Suppliers", icon: Truck, path: "/admin/suppliers", shortcut: "" },
+  { label: "WhatsApp Templates", icon: MessageCircle, path: "/admin/whatsapp-templates", shortcut: "" },
   { label: "Settings", icon: Settings, path: "/admin/settings", shortcut: "" },
 ];
 

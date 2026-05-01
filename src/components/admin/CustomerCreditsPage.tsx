@@ -5,6 +5,8 @@ import { Search, CreditCard, Phone, User, X, History, ArrowUpRight, ArrowDownLef
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import SendWhatsAppDialog from "@/components/admin/SendWhatsAppDialog";
+import { TemplateVariables } from "@/lib/whatsapp-template";
 
 interface CustomerCredit {
   id: string;
@@ -41,6 +43,10 @@ const CustomerCreditsPage = () => {
   const [txLoading, setTxLoading] = useState(false);
 
   const [allTransactions, setAllTransactions] = useState<CreditTransaction[]>([]);
+  const [waOpen, setWaOpen] = useState(false);
+  const [waCustomer, setWaCustomer] = useState<CustomerCredit | null>(null);
+  const [waVars, setWaVars] = useState<TemplateVariables>({});
+  const [waCategory, setWaCategory] = useState<"reminder" | "statement">("reminder");
 
   const fetchCustomers = async () => {
     setLoading(true);
@@ -167,44 +173,36 @@ const CustomerCreditsPage = () => {
     setTxLoading(false);
   };
 
-  const openWhatsApp = (customer: CustomerCredit) => {
-    const phone = (customer.customer_phone || "").replace(/[^0-9]/g, "");
-    const balance = customer.credit_balance || 0;
-    const spent = customer.total_spent || 0;
-    const paid = customer.total_paid || 0;
+  const openWhatsApp = async (customer: CustomerCredit, category: "reminder" | "statement" = "reminder") => {
+    if (!customer.customer_phone) {
+      toast.error("This customer has no phone number on file");
+      return;
+    }
+    // Fetch most recent order for this customer for richer template variables
+    const { data: lastOrder } = await supabase
+      .from("orders")
+      .select("id, total, created_at")
+      .eq("customer_name", customer.customer_name)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
     const today = new Date().toLocaleDateString("en-UG", { day: "numeric", month: "long", year: "numeric" });
-
-    const lines = [
-      `Hello ${customer.customer_name},`,
-      ``,
-      `This is a friendly statement from *Maridallah Pharmacy LTD*.`,
-      ``,
-      `📅 Date: ${today}`,
-      `📊 *Account Summary*`,
-      `• Total Purchases: UGX ${spent.toLocaleString()}`,
-      `• Total Paid: UGX ${paid.toLocaleString()}`,
-      `• Outstanding Balance: *UGX ${balance.toLocaleString()}*`,
-      ``,
-      balance > 0
-        ? `Kindly arrange to clear the outstanding balance of *UGX ${balance.toLocaleString()}* at your earliest convenience.`
-        : `Your account is fully settled. Thank you for your continued trust!`,
-      ``,
-      `For any clarification on transactions, please reply to this message or call us on +256 700 000000.`,
-      ``,
-      `Thank you,`,
-      `Maridallah Pharmacy LTD`,
-    ];
-    const msg = encodeURIComponent(lines.join("\n"));
-    window.open(`https://wa.me/${phone}?text=${msg}`, "_blank");
-
-    // Log a notification of the reminder
-    supabase.from("notifications").insert({
-      type: "reminder",
-      title: balance > 0 ? "Payment reminder sent" : "Statement sent",
-      message: `${customer.customer_name} • Balance UGX ${balance.toLocaleString()} • via WhatsApp`,
-      related_customer_id: customer.id,
-      metadata: { phone, balance, channel: "whatsapp" },
-    }).then(() => {});
+    setWaVars({
+      customer_name: customer.customer_name,
+      customer_phone: customer.customer_phone,
+      balance: customer.credit_balance || 0,
+      total_purchases: customer.total_spent || 0,
+      total_paid: customer.total_paid || 0,
+      last_order_id: lastOrder ? `SV-${(lastOrder as any).id.slice(0, 8).toUpperCase()}` : "—",
+      last_order_total: lastOrder ? Number((lastOrder as any).total) : 0,
+      date: today,
+      pharmacy_name: "Maridallah Pharmacy LTD",
+      pharmacy_phone: "+256 700 000000",
+    });
+    setWaCustomer(customer);
+    setWaCategory(category);
+    setWaOpen(true);
   };
 
 
@@ -308,11 +306,11 @@ const CustomerCreditsPage = () => {
                     <CreditCard className="h-4 w-4" />
                   </Button>
                   {c.credit_balance > 0 && (
-                    <Button size="sm" variant="outline" className="text-orange-600 border-orange-300 gap-1" onClick={() => openWhatsApp(c)} title="Send payment reminder via WhatsApp">
+                    <Button size="sm" variant="outline" className="text-orange-600 border-orange-300 gap-1" onClick={() => openWhatsApp(c, "reminder")} title="Send payment reminder via WhatsApp">
                       <Bell className="h-3.5 w-3.5" /> Remind
                     </Button>
                   )}
-                  <Button size="sm" variant="outline" className="text-green-600" onClick={() => openWhatsApp(c)} title="WhatsApp statement">
+                  <Button size="sm" variant="outline" className="text-green-600" onClick={() => openWhatsApp(c, "statement")} title="WhatsApp statement">
                     <svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
                   </Button>
                 </div>
@@ -427,13 +425,23 @@ const CustomerCreditsPage = () => {
               <Button variant="outline" className="flex-1" onClick={() => { setDetailOpen(false); setSelectedCustomer(null); setEditOpen(true); }}>
                 <CreditCard className="h-4 w-4 mr-1" /> Record Payment
               </Button>
-              <Button variant="outline" className="flex-1 text-green-600" onClick={() => openWhatsApp(selectedCustomer)}>
+              <Button variant="outline" className="flex-1 text-green-600" onClick={() => openWhatsApp(selectedCustomer, "statement")}>
                 <Wallet className="h-4 w-4 mr-1" /> Send Balance
               </Button>
             </div>
           </div>
         </div>
       )}
+
+      <SendWhatsAppDialog
+        open={waOpen}
+        onOpenChange={setWaOpen}
+        phone={waCustomer?.customer_phone || ""}
+        vars={waVars}
+        category={waCategory}
+        customerId={waCustomer?.id}
+        title={waCategory === "reminder" ? "Send Payment Reminder" : "Send Account Statement"}
+      />
     </div>
   );
 };

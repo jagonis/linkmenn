@@ -18,6 +18,7 @@ import InventoryPage from "@/components/admin/InventoryPage";
 import OrdersPage from "@/components/admin/OrdersPage";
 import SalesReportPage from "@/components/admin/SalesReportPage";
 import SettingsPage from "@/components/admin/SettingsPage";
+import WhatsAppTemplatesPage from "@/components/admin/WhatsAppTemplatesPage";
 import POSPage from "@/components/admin/POSPage";
 import CustomerCreditsPage from "@/components/admin/CustomerCreditsPage";
 import ProductPreviewPage from "@/components/admin/ProductPreviewPage";
@@ -318,6 +319,7 @@ const AdminDashboard = () => {
     if (path === "/admin/day-book") return <DayBookPage />;
     if (path === "/admin/expenses") return <ExpensePage />;
     if (path === "/admin/settings") return <SettingsPage />;
+    if (path === "/admin/whatsapp-templates") return <WhatsAppTemplatesPage />;
     return <DashboardOverview />;
   };
 
@@ -339,6 +341,7 @@ const AdminDashboard = () => {
     if (path === "/admin/day-book") return "Day Book";
     if (path === "/admin/expenses") return "Expenses";
     if (path === "/admin/settings") return "Settings";
+    if (path === "/admin/whatsapp-templates") return "WhatsApp Templates";
     return "Dashboard";
   };
 
