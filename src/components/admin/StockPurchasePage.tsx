@@ -478,6 +478,10 @@ const StockPurchasePage = () => {
         (record.product_name && p.name.toLowerCase() === record.product_name.toLowerCase())
       );
 
+      const qty = Number(record.quantity) || 0;
+      const amt = Number(record.amount) || 0;
+      const calculatedRate = (qty > 0 && amt > 0) ? (amt / qty) : 0;
+      
       const hasBothPrices = (record.net_rate !== undefined && record.rate !== undefined);
       
       return {
@@ -485,8 +489,8 @@ const StockPurchasePage = () => {
         product_name: record.product_name || prod?.name || "",
         batch_number: record.batch_number || "",
         expiry_date: record.expiry_date || "",
-        quantity: Number(record.quantity) || 0,
-        purchase_price: Number(record.net_rate) || Number(record.rate) || prod?.buying_price || 0,
+        quantity: qty,
+        purchase_price: Number(record.net_rate) || Number(record.rate) || calculatedRate || prod?.buying_price || 0,
         selling_price: hasBothPrices ? Number(record.rate) : (Number(record.rate) > 0 ? Number(record.rate) * 1.2 : prod?.price || 0),
         mfg_date: record.mfg_date || "",
         unit: record.unit || prod?.unit || "",
