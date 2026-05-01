@@ -494,15 +494,36 @@ const InventoryPage = () => {
               </div>
               <div>
                 <label className="text-sm font-medium mb-1 block">Unit</label>
-                <select
-                  value={form.unit}
-                  onChange={(e) => setForm({ ...form, unit: e.target.value })}
-                  className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm"
-                >
-                  {["Pack", "Tablet", "Bottle", "Box", "Strip", "Tube", "Sachet", "Vial"].map((u) => (
-                    <option key={u} value={u}>{u}</option>
-                  ))}
-                </select>
+                {(() => {
+                  const PRESETS = ["Pack", "Tablet", "Bottle", "Box", "Strip", "Tube", "Sachet", "Vial"];
+                  const isCustom = form.unit && !PRESETS.includes(form.unit);
+                  return (
+                    <div className="space-y-1.5">
+                      <select
+                        value={isCustom ? "__custom__" : form.unit}
+                        onChange={(e) => {
+                          const v = e.target.value;
+                          setForm({ ...form, unit: v === "__custom__" ? "" : v });
+                        }}
+                        className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm"
+                      >
+                        {PRESETS.map((u) => (
+                          <option key={u} value={u}>{u}</option>
+                        ))}
+                        <option value="__custom__">+ Custom unit…</option>
+                      </select>
+                      {(isCustom || form.unit === "") && (
+                        <Input
+                          autoFocus
+                          value={form.unit}
+                          onChange={(e) => setForm({ ...form, unit: e.target.value })}
+                          placeholder="Enter custom unit (e.g. Capsule, Roll, Carton)"
+                          className="h-9 text-sm"
+                        />
+                      )}
+                    </div>
+                  );
+                })()}
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3">
