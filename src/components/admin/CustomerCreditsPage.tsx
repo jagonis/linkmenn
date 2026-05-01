@@ -196,6 +196,15 @@ const CustomerCreditsPage = () => {
     ];
     const msg = encodeURIComponent(lines.join("\n"));
     window.open(`https://wa.me/${phone}?text=${msg}`, "_blank");
+
+    // Log a notification of the reminder
+    supabase.from("notifications").insert({
+      type: "reminder",
+      title: balance > 0 ? "Payment reminder sent" : "Statement sent",
+      message: `${customer.customer_name} • Balance UGX ${balance.toLocaleString()} • via WhatsApp`,
+      related_customer_id: customer.id,
+      metadata: { phone, balance, channel: "whatsapp" },
+    }).then(() => {});
   };
 
 
