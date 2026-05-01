@@ -165,7 +165,7 @@ const StockPurchasePage = () => {
     // Fallback: if there are no voucher_items but there is a linked GRN,
     // load the GRN lines and present them in the same shape as voucher_items
     // so prints, expanded view and totals all work consistently.
-    let voucherItems = voucherItemsRes.data || [];
+    let voucherItems: any[] = voucherItemsRes.data || [];
     if (voucherItems.length === 0 && grnRes.data?.id) {
       const { data: grnLines } = await supabase
         .from("grn_lines")
