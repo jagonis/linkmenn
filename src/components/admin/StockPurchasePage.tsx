@@ -174,13 +174,12 @@ const StockPurchasePage = () => {
       voucherItems = (grnLines || []).map((g: any) => ({
         id: g.id,
         quantity: g.qty_received,
+        unit_price: g.rate,
         rate: g.rate,
         amount: g.total ?? Number(g.qty_received) * Number(g.rate),
-        description: g.medicines?.name,
-        batch_number: g.batch_number,
-        expiry_date: g.expiry_date,
+        product_name: g.medicines?.name,
+        description: g.batch_number,
         medicines: g.medicines,
-        products: g.medicines,
       }));
     }
 
@@ -447,8 +446,9 @@ const StockPurchasePage = () => {
       const voucherItems = lines.map(line => ({
         voucher_id: (voucher as any).id,
         product_id: line.product_id,
+        product_name: line.product_name,
         quantity: line.quantity,
-        rate: line.purchase_price,
+        unit_price: line.purchase_price,
         amount: line.quantity * line.purchase_price,
         description: line.batch_number,
       }));
@@ -990,7 +990,9 @@ const StockPurchasePage = () => {
                                         <td className="text-right py-1.5">
                                           {item.quantity} {item.products?.unit || item.medicines?.unit || ""}
                                         </td>
-                                        <td className="text-right py-1.5">UGX {Number(item.rate).toLocaleString()}</td>
+                                        <td className="text-right py-1.5">
+                                          UGX {Number(item.unit_price || item.rate || 0).toLocaleString()}
+                                        </td>
                                         <td className="text-right py-1.5 font-semibold">UGX {Number(item.amount).toLocaleString()}</td>
                                       </tr>
                                     ))}
