@@ -43,6 +43,10 @@ const CustomerCreditsPage = () => {
   const [txLoading, setTxLoading] = useState(false);
 
   const [allTransactions, setAllTransactions] = useState<CreditTransaction[]>([]);
+  const [waOpen, setWaOpen] = useState(false);
+  const [waCustomer, setWaCustomer] = useState<CustomerCredit | null>(null);
+  const [waVars, setWaVars] = useState<TemplateVariables>({});
+  const [waCategory, setWaCategory] = useState<"reminder" | "statement">("reminder");
 
   const fetchCustomers = async () => {
     setLoading(true);
@@ -169,44 +173,36 @@ const CustomerCreditsPage = () => {
     setTxLoading(false);
   };
 
-  const openWhatsApp = (customer: CustomerCredit) => {
-    const phone = (customer.customer_phone || "").replace(/[^0-9]/g, "");
-    const balance = customer.credit_balance || 0;
-    const spent = customer.total_spent || 0;
-    const paid = customer.total_paid || 0;
+  const openWhatsApp = async (customer: CustomerCredit, category: "reminder" | "statement" = "reminder") => {
+    if (!customer.customer_phone) {
+      toast.error("This customer has no phone number on file");
+      return;
+    }
+    // Fetch most recent order for this customer for richer template variables
+    const { data: lastOrder } = await supabase
+      .from("orders")
+      .select("id, total, created_at")
+      .eq("customer_name", customer.customer_name)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
     const today = new Date().toLocaleDateString("en-UG", { day: "numeric", month: "long", year: "numeric" });
-
-    const lines = [
-      `Hello ${customer.customer_name},`,
-      ``,
-      `This is a friendly statement from *Maridallah Pharmacy LTD*.`,
-      ``,
-      `📅 Date: ${today}`,
-      `📊 *Account Summary*`,
-      `• Total Purchases: UGX ${spent.toLocaleString()}`,
-      `• Total Paid: UGX ${paid.toLocaleString()}`,
-      `• Outstanding Balance: *UGX ${balance.toLocaleString()}*`,
-      ``,
-      balance > 0
-        ? `Kindly arrange to clear the outstanding balance of *UGX ${balance.toLocaleString()}* at your earliest convenience.`
-        : `Your account is fully settled. Thank you for your continued trust!`,
-      ``,
-      `For any clarification on transactions, please reply to this message or call us on +256 700 000000.`,
-      ``,
-      `Thank you,`,
-      `Maridallah Pharmacy LTD`,
-    ];
-    const msg = encodeURIComponent(lines.join("\n"));
-    window.open(`https://wa.me/${phone}?text=${msg}`, "_blank");
-
-    // Log a notification of the reminder
-    supabase.from("notifications").insert({
-      type: "reminder",
-      title: balance > 0 ? "Payment reminder sent" : "Statement sent",
-      message: `${customer.customer_name} • Balance UGX ${balance.toLocaleString()} • via WhatsApp`,
-      related_customer_id: customer.id,
-      metadata: { phone, balance, channel: "whatsapp" },
-    }).then(() => {});
+    setWaVars({
+      customer_name: customer.customer_name,
+      customer_phone: customer.customer_phone,
+      balance: customer.credit_balance || 0,
+      total_purchases: customer.total_spent || 0,
+      total_paid: customer.total_paid || 0,
+      last_order_id: lastOrder ? `SV-${(lastOrder as any).id.slice(0, 8).toUpperCase()}` : "—",
+      last_order_total: lastOrder ? Number((lastOrder as any).total) : 0,
+      date: today,
+      pharmacy_name: "Maridallah Pharmacy LTD",
+      pharmacy_phone: "+256 700 000000",
+    });
+    setWaCustomer(customer);
+    setWaCategory(category);
+    setWaOpen(true);
   };
 
 
