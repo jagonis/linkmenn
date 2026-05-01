@@ -25,9 +25,10 @@ const DEFAULT_RECEIPT = {
 const SettingsPage = () => {
   const [receipt, setReceipt] = useState(() => {
     const saved = localStorage.getItem("marvid_receipt_settings");
+    const OLD_LOGO = "https://ogygtkyeepmaljsnoapg.supabase.co/storage/v1/object/public/product-images/receipt-logo/default-logo.png";
     if (saved) {
       const parsed = { ...DEFAULT_RECEIPT, ...JSON.parse(saved) };
-      if (!parsed.logoUrl) parsed.logoUrl = DEFAULT_RECEIPT.logoUrl;
+      if (!parsed.logoUrl || parsed.logoUrl === OLD_LOGO) parsed.logoUrl = DEFAULT_RECEIPT.logoUrl;
       return parsed;
     }
     return DEFAULT_RECEIPT;
