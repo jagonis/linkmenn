@@ -277,16 +277,17 @@ const SettingsPage = () => {
           className="mx-auto bg-background border border-border rounded-lg p-5 shadow-sm"
           style={{ maxWidth: receipt.paperWidth === "210mm" ? "400px" : "300px", fontFamily: "'Inter', sans-serif", fontSize: receipt.fontSize }}
         >
-          <div className="flex items-center gap-3 mb-2">
-            {receipt.showLogo && receipt.logoUrl && (
-              <img src={receipt.logoUrl} alt="Logo" style={{ height: receipt.logoSize, objectFit: "contain" }} className="rounded-full" />
-            )}
-            <div>
+          <div className="text-center mb-2">
+            {receipt.logoUrl ? (
+              <img
+                src={receipt.logoUrl}
+                alt={receipt.businessName}
+                style={{ maxHeight: "90px", maxWidth: "100%", objectFit: "contain" }}
+                className="mx-auto"
+              />
+            ) : (
               <p className="font-black text-base tracking-tight">{receipt.businessName}</p>
-              <p className="text-muted-foreground text-xs">{receipt.tagline}</p>
-              <p className="text-xs text-muted-foreground">{receipt.address}</p>
-              <p className="text-xs text-muted-foreground">{receipt.phone} | {receipt.email}</p>
-            </div>
+            )}
           </div>
           <div className="border-t border-dashed border-border my-3" />
           <p className="text-xs text-muted-foreground">Customer: John Doe</p>
