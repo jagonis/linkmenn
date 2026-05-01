@@ -214,7 +214,7 @@ const StockPurchasePage = () => {
   const printPurchaseReceipt = (purchase: PurchaseRecord, itemsOverride?: any[]) => {
     const settingsRaw = localStorage.getItem("marvid_receipt_settings");
     const settings = settingsRaw ? JSON.parse(settingsRaw) : {
-      businessName: "Marvid Pharmaceutical UG", address: "Kampala, Uganda",
+      businessName: "Maridallah Pharmacy LTD", address: "Kampala, Uganda",
       phone: "+256 700 000000", paperWidth: "80mm", fontSize: "13px",
     };
     const invoiceNum = purchase.narration?.match(/Invoice:\s*([^\s.]+)/)?.[1] || purchase.voucher_number;

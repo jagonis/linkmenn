@@ -10,7 +10,7 @@ type Msg = { role: "user" | "assistant"; content: string };
 const ChatBubble = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<Msg[]>([
-    { role: "assistant", content: "Hello! 👋 I'm Marvid AI. Ask me about medicines, prices, stock, or say **\"create receipt\"** to generate one." },
+    { role: "assistant", content: "Hello! 👋 I'm Maridallah AI. Ask me about medicines, prices, stock, or say **\"create receipt\"** to generate one." },
   ]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -93,7 +93,7 @@ const ChatBubble = () => {
         <div className="mb-4 w-[360px] rounded-2xl bg-card shadow-xl border border-border animate-slide-up overflow-hidden">
           <div className="gradient-primary p-4 flex items-center justify-between">
             <div>
-              <p className="text-sm font-semibold text-primary-foreground">Marvid AI</p>
+              <p className="text-sm font-semibold text-primary-foreground">Maridallah AI</p>
               <p className="text-xs text-primary-foreground/70">Pharmacy assistant • n8n ready</p>
             </div>
             <Button variant="ghost" size="icon" className="text-primary-foreground hover:bg-primary-foreground/10" onClick={() => setIsOpen(false)}>

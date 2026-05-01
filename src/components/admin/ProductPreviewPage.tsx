@@ -64,7 +64,7 @@ const ProductPreviewPage = () => {
       p.image_url || "",
       `View & Order: ${productUrl}`,
       ``,
-      `Order now from Marvid Pharmaceutical UG!`,
+      `Order now from Maridallah Pharmacy LTD!`,
     ].filter(Boolean).join("\n");
     window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`, "_blank");
   };
@@ -83,7 +83,7 @@ const ProductPreviewPage = () => {
       productUrl,
       ``,
       `Order now!`,
-      `Marvid Pharmaceutical UG`,
+      `Maridallah Pharmacy LTD`,
     ].filter(Boolean).join("\n");
 
     // Try native share (works on mobile for status)
@@ -174,7 +174,7 @@ const ProductPreviewPage = () => {
                 </div>
               )}
               <div className="absolute top-3 left-3">
-                <img src={logo} alt="Marvid" className="h-8" />
+                <img src={logo} alt="Maridallah" className="h-8" />
               </div>
             </div>
             <div className="p-5 space-y-3">

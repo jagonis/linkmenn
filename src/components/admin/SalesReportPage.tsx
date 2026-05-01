@@ -218,7 +218,7 @@ const SalesReportPage = () => {
     }
 
     win.document.write(`
-      <html><head><title>Marvid Pharmaceutical - ${tabTitle}</title>
+      <html><head><title>Maridallah Pharmaceutical - ${tabTitle}</title>
       <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
         body { font-family: 'Inter', sans-serif; padding: 32px; color: #111; font-size: 13px; }
@@ -236,11 +236,11 @@ const SalesReportPage = () => {
         @media print { body { padding: 0; } }
       </style></head>
       <body>
-        <h1>Marvid Pharmaceutical UG</h1>
+        <h1>Maridallah Pharmacy LTD</h1>
         <h2>${tabTitle}</h2>
         <div class="period">Period: ${dateFrom} to ${dateTo}</div>
         ${tableHtml}
-        <div class="footer">Generated on ${new Date().toLocaleString()} — Marvid Pharmaceutical UG</div>
+        <div class="footer">Generated on ${new Date().toLocaleString()} — Maridallah Pharmacy LTD</div>
       </body></html>
     `);
     win.document.close();

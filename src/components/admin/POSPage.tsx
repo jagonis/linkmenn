@@ -968,7 +968,7 @@ const POSPage = () => {
     const newBalance = isCreditSale ? closingBalance : null;
     const settingsRaw = localStorage.getItem("marvid_receipt_settings");
     const settings = settingsRaw ? JSON.parse(settingsRaw) : {
-      businessName: "Marvid Pharmaceutical UG",
+      businessName: "Maridallah Pharmacy LTD",
       tagline: "Your Health, Our Priority",
       address: "Kampala, Uganda",
       phone: "+256 700 000000",
