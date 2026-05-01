@@ -250,26 +250,35 @@ const StockPurchasePage = () => {
 
     const itemsTableHtml = purchasedItems.length > 0 ? `
       <div style="margin:12px 0;">
-        <p style="font-weight:800;font-size:12px;margin-bottom:6px;">Items Purchased</p>
-        <table style="width:100%;border-collapse:collapse;font-size:11px;">
+        <p style="font-weight:800;font-size:12px;margin-bottom:6px;">Items Purchased (${purchasedItems.length})</p>
+        <table style="width:100%;border-collapse:collapse;font-size:10px;">
           <thead><tr style="border-bottom:1px solid #ccc;">
             <th style="text-align:left;padding:4px 2px;">#</th>
             <th style="text-align:left;padding:4px 2px;">Product</th>
+            <th style="text-align:left;padding:4px 2px;">Batch / Exp</th>
             <th style="text-align:right;padding:4px 2px;">Qty</th>
             <th style="text-align:right;padding:4px 2px;">Rate</th>
             <th style="text-align:right;padding:4px 2px;">Amount</th>
           </tr></thead>
-          <tbody>${purchasedItems.map((item: any, idx: number) => `
-            <tr style="border-bottom:1px solid #eee;">
+          <tbody>${purchasedItems.map((item: any, idx: number) => {
+            const name = item.products?.name || item.medicines?.name || item.description || "—";
+            const unit = item.products?.unit || item.medicines?.unit || "";
+            const batch = item.batch_number ? `${item.batch_number}` : "";
+            const exp = item.expiry_date ? new Date(item.expiry_date).toLocaleDateString("en-GB", { month: "short", year: "2-digit" }) : "";
+            const batchExp = [batch, exp].filter(Boolean).join(" / ");
+            return `
+            <tr style="border-bottom:1px solid #eee;vertical-align:top;">
               <td style="padding:3px 2px;">${idx + 1}</td>
-              <td style="padding:3px 2px;">${item.products?.name || item.description || "—"}</td>
+              <td style="padding:3px 2px;">${name}${unit ? ` <span style='color:#888;'>(${unit})</span>` : ""}</td>
+              <td style="padding:3px 2px;font-size:9px;color:#555;">${batchExp || "—"}</td>
               <td style="text-align:right;padding:3px 2px;">${item.quantity}</td>
-              <td style="text-align:right;padding:3px 2px;">UGX ${Number(item.rate).toLocaleString()}</td>
-              <td style="text-align:right;padding:3px 2px;font-weight:600;">UGX ${Number(item.amount).toLocaleString()}</td>
-            </tr>`).join("")}
+              <td style="text-align:right;padding:3px 2px;">${Number(item.rate).toLocaleString()}</td>
+              <td style="text-align:right;padding:3px 2px;font-weight:600;">${Number(item.amount).toLocaleString()}</td>
+            </tr>`;
+          }).join("")}
           </tbody>
         </table>
-      </div>` : "";
+      </div>` : `<div style="padding:12px;text-align:center;color:#999;font-size:11px;font-style:italic;">No item details available for this purchase.</div>`;
 
     const receiptHtml = `<html><head><title>Purchase Receipt</title>
       <style>
