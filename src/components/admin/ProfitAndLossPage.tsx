@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { startOfMonth, endOfMonth, subMonths } from "date-fns";
 import { 
+  TrendingUp, TrendingDown, DollarSign, Calendar, 
   ArrowUpRight, ArrowDownLeft
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -172,7 +173,6 @@ const ProfitAndLossPage = () => {
           </Card>
         </div>
       </div>
-    </div>
   );
 };
 
