@@ -807,6 +807,10 @@ const POSPage = () => {
           .order("created_at", { ascending: true });
         if (oldTxns && oldTxns.length) {
           const creditId = (oldTxns[0] as any).customer_credit_id;
+          for (const t of oldTxns as any[]) {
+            if (t.type === "purchase" && !preservedPurchaseAt) preservedPurchaseAt = t.created_at;
+            if (t.type === "payment" && !preservedPaymentAt) preservedPaymentAt = t.created_at;
+          }
           const { data: cc } = await supabase.from("customer_credits").select("*").eq("id", creditId).single();
           if (cc) {
             let spentAdj = 0, paidAdj = 0;
