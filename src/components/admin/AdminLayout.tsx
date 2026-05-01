@@ -13,6 +13,7 @@ import ThemeToggle from "@/components/ThemeToggle";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import AdminAIAssistant from "@/components/admin/AdminAIAssistant";
 import SyncStatusBadge from "@/components/admin/SyncStatusBadge";
+import NotificationBell from "@/components/admin/NotificationBell";
 
 const navItems = [
   { label: "Dashboard", icon: LayoutDashboard, path: "/admin", shortcut: "1" },
@@ -178,6 +179,7 @@ const AdminLayout = ({ children, title, subtitle, actions }: AdminLayoutProps) =
             <button onClick={toggleFullscreen} className="hidden sm:flex h-8 w-8 rounded-lg items-center justify-center hover:bg-accent transition-colors" title={isFullscreen ? "Exit fullscreen" : "Fullscreen"}>
               {isFullscreen ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}
             </button>
+            <NotificationBell />
             <ThemeToggle />
             {actions}
           </div>

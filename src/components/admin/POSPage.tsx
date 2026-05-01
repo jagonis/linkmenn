@@ -1081,6 +1081,19 @@ const POSPage = () => {
       lastReceiptRef.current = () => printReceipt(order.id, customer.name, cartSnapshot, total, customer.payment_method, creditToApply, amountDue, openingForReceipt, lastPaymentInfo, prescriptionRules);
 
       if (editingSaleId) toast.success(`Sale #${editingSaleId.slice(0, 8).toUpperCase()} updated`);
+
+      // Create in-app notification for the sale
+      try {
+        const itemCount = cartSnapshot.reduce((s: number, i: any) => s + i.quantity, 0);
+        await supabase.from("notifications").insert({
+          type: editingSaleId ? "info" : "sale",
+          title: editingSaleId ? "Sale updated" : "New sale completed",
+          message: `${customer.name || "Walk-in"} • ${itemCount} item${itemCount === 1 ? "" : "s"} • UGX ${Math.round(total).toLocaleString()} (${customer.payment_method})${customer.payment_method === "credit" ? ` • Outstanding: UGX ${Math.round(amountDue).toLocaleString()}` : ""}`,
+          related_order_id: order.id,
+          metadata: { total, payment_method: customer.payment_method, items: itemCount },
+        });
+      } catch (e) { console.warn("notif insert failed", e); }
+
       setEditingSaleId(null);
       setCart([]);
       setCheckoutOpen(false);
