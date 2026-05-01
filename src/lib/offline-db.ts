@@ -1,6 +1,6 @@
 import { openDB, DBSchema, IDBPDatabase } from "idb";
 
-interface MarvidDBSchema extends DBSchema {
+interface MaridallahDBSchema extends DBSchema {
   "pending-sync": {
     key: string;
     value: {
@@ -33,11 +33,11 @@ interface MarvidDBSchema extends DBSchema {
   };
 }
 
-let dbPromise: Promise<IDBPDatabase<MarvidDBSchema>> | null = null;
+let dbPromise: Promise<IDBPDatabase<MaridallahDBSchema>> | null = null;
 
 const getDB = () => {
   if (!dbPromise) {
-    dbPromise = openDB<MarvidDBSchema>("marvid-offline", 2, {
+    dbPromise = openDB<MaridallahDBSchema>("marvid-offline", 2, {
       upgrade(db) {
         if (!db.objectStoreNames.contains("pending-sync")) {
           const syncStore = db.createObjectStore("pending-sync", { keyPath: "id" });
