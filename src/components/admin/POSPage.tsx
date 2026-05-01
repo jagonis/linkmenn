@@ -121,6 +121,9 @@ const POSPage = () => {
   const [applyCreditAmount, setApplyCreditAmount] = useState("");
   const [lastPaymentInfo, setLastPaymentInfo] = useState<{ amount: number; date: string } | null>(null);
   const [customerType, setCustomerType] = useState<"retail" | "wholesale">("retail");
+  // Manual balance override (opening = before this sale, closing = after this sale)
+  const [manualOpeningBalance, setManualOpeningBalance] = useState("");
+  const [manualClosingBalance, setManualClosingBalance] = useState("");
 
   const [saleDate, setSaleDate] = useState(() => new Date().toISOString().split("T")[0]);
   const [saleTime, setSaleTime] = useState(() => {
@@ -824,6 +827,10 @@ const POSPage = () => {
         await supabase.from("medicines").update({ stock: cartItem.product.stock - totalDeduction }).eq("id", productId);
       }
 
+      // Manual balance overrides (if user typed them on the receipt)
+      const manualOpen = manualOpeningBalance.trim() !== "" ? Number(manualOpeningBalance) : null;
+      const manualClose = manualClosingBalance.trim() !== "" ? Number(manualClosingBalance) : null;
+
       // Upsert customer credit
       const { data: existingCredit } = await supabase
         .from("customer_credits")
@@ -835,8 +842,11 @@ const POSPage = () => {
         const isCreditPayment = customer.payment_method === "credit";
         const newSpent = (existingCredit as any).total_spent + total;
         const cashPaid = isCreditPayment ? 0 : amountDue;
-        const newPaid = (existingCredit as any).total_paid + creditToApply + cashPaid;
-        const newBalance = newSpent - newPaid;
+        const computedPaid = (existingCredit as any).total_paid + creditToApply + cashPaid;
+        const computedBalance = newSpent - computedPaid;
+        // If user typed a closing balance on the receipt, that wins — back-derive total_paid
+        const newBalance = manualClose !== null ? manualClose : computedBalance;
+        const newPaid = manualClose !== null ? newSpent - manualClose : computedPaid;
         const prevPurchases = (existingCredit as any).total_purchases || 0;
         await supabase.from("customer_credits").update({
           total_spent: newSpent,
@@ -852,7 +862,7 @@ const POSPage = () => {
           customer_credit_id: (existingCredit as any).id,
           type: "purchase",
           amount: total,
-          description: `POS Sale #${order.id.slice(0, 8)} - ${cart.length} items${customerType === "wholesale" ? " (Wholesale)" : ""}${isBackdated ? ` [Backdated: ${saleDate}]` : ""}`,
+          description: `POS Sale #${order.id.slice(0, 8)} - ${cart.length} items${customerType === "wholesale" ? " (Wholesale)" : ""}${isBackdated ? ` [Backdated: ${saleDate}]` : ""}${manualClose !== null ? ` [Manual balance set: UGX ${manualClose.toLocaleString()}]` : ""}`,
           order_id: order.id,
         } as any);
 
@@ -867,16 +877,23 @@ const POSPage = () => {
         }
       } else {
         const isCreditPayment = customer.payment_method === "credit";
-        const paid = creditToApply + (isCreditPayment ? 0 : amountDue);
+        const cashPaid = creditToApply + (isCreditPayment ? 0 : amountDue);
+        // Opening balance from manual entry counts as prior spend that wasn't paid
+        const openingDebt = manualOpen !== null ? manualOpen : 0;
+        const totalSpent = total + openingDebt;
+        const computedBalance = openingDebt + total - cashPaid;
+        const newBalance = manualClose !== null ? manualClose : computedBalance;
+        const newPaid = totalSpent - newBalance;
         const { data: newCredit } = await supabase.from("customer_credits").insert({
           customer_phone: customer.phone,
           customer_name: customer.name,
-          total_spent: total,
-          credit_balance: total - paid,
-          total_paid: paid,
+          total_spent: totalSpent,
+          credit_balance: newBalance,
+          total_paid: newPaid,
           customer_type: customerType,
           total_purchases: 1,
           last_purchase_date: saleDatetime,
+          notes: manualOpen !== null ? `Opening balance set to UGX ${manualOpen.toLocaleString()} on first sale` : null,
         } as any).select().single();
 
         if (newCredit) {
@@ -884,7 +901,7 @@ const POSPage = () => {
             customer_credit_id: (newCredit as any).id,
             type: "purchase",
             amount: total,
-            description: `POS Sale #${order.id.slice(0, 8)} - ${cart.length} items`,
+            description: `POS Sale #${order.id.slice(0, 8)} - ${cart.length} items${manualOpen !== null ? ` [Opening: UGX ${manualOpen.toLocaleString()}]` : ""}${manualClose !== null ? ` [Closing: UGX ${manualClose.toLocaleString()}]` : ""}`,
             order_id: order.id,
           } as any);
         }
@@ -935,8 +952,9 @@ const POSPage = () => {
 
       toast.success(`Order #${order.id.slice(0, 8)} created!${isBackdated ? " (Backdated)" : ""}`);
       const cartSnapshot = [...cart] as CartItem[];
-      printReceipt(order.id, customer.name, cartSnapshot, total, customer.payment_method, creditToApply, amountDue, selectedCreditBalance, lastPaymentInfo, prescriptionRules);
-      lastReceiptRef.current = () => printReceipt(order.id, customer.name, cartSnapshot, total, customer.payment_method, creditToApply, amountDue, selectedCreditBalance, lastPaymentInfo, prescriptionRules);
+      const openingForReceipt = manualOpeningBalance.trim() !== "" ? Number(manualOpeningBalance) : selectedCreditBalance;
+      printReceipt(order.id, customer.name, cartSnapshot, total, customer.payment_method, creditToApply, amountDue, openingForReceipt, lastPaymentInfo, prescriptionRules);
+      lastReceiptRef.current = () => printReceipt(order.id, customer.name, cartSnapshot, total, customer.payment_method, creditToApply, amountDue, openingForReceipt, lastPaymentInfo, prescriptionRules);
 
       setCart([]);
       setCheckoutOpen(false);
@@ -945,6 +963,8 @@ const POSPage = () => {
       setLastPaymentInfo(null);
       setCustomerSearch("");
       setApplyCreditAmount("");
+      setManualOpeningBalance("");
+      setManualClosingBalance("");
       setCustomerType("retail");
       setSelectedPrescriptions({});
       setDoctorLicense("");
@@ -1734,6 +1754,45 @@ const POSPage = () => {
                   )}
                 </div>
               )}
+
+              {/* Manual Opening / Closing Balance Override */}
+              <div className="bg-amber-50 dark:bg-amber-950/20 border border-amber-300 dark:border-amber-800 rounded-lg p-3 space-y-2">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-bold text-amber-900 dark:text-amber-200 uppercase tracking-wide">📒 Manual Account Balance (Optional)</p>
+                  <span className="text-[10px] text-amber-700 dark:text-amber-400 font-semibold">Set once — auto-tracks after</span>
+                </div>
+                <p className="text-[11px] text-amber-800 dark:text-amber-300 leading-snug">
+                  Enter the customer's balance from a paper book. The system will lock it in and auto-update on every future sale.
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="text-[11px] font-semibold text-amber-900 dark:text-amber-200 mb-1 block">Old Balance (UGX)</label>
+                    <Input
+                      type="number"
+                      value={manualOpeningBalance}
+                      onChange={(e) => setManualOpeningBalance(e.target.value)}
+                      placeholder={selectedCreditBalance !== null ? `Current: ${selectedCreditBalance.toLocaleString()}` : "e.g. 300"}
+                      className="h-9 text-sm bg-background"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-semibold text-amber-900 dark:text-amber-200 mb-1 block">New Balance (UGX)</label>
+                    <Input
+                      type="number"
+                      value={manualClosingBalance}
+                      onChange={(e) => setManualClosingBalance(e.target.value)}
+                      placeholder="e.g. 2000"
+                      className="h-9 text-sm bg-background"
+                    />
+                  </div>
+                </div>
+                {(manualOpeningBalance || manualClosingBalance) && (
+                  <p className="text-[11px] text-amber-900 dark:text-amber-200 font-semibold pt-1 border-t border-amber-200 dark:border-amber-800">
+                    ✓ Account will be set to UGX {(Number(manualClosingBalance) || 0).toLocaleString()} after this sale
+                  </p>
+                )}
+              </div>
+
               <div>
                 <label className="text-sm font-medium mb-1 block">Notes</label>
                 <Input value={customer.notes} onChange={(e) => setCustomer({ ...customer, notes: e.target.value })} placeholder="Optional" />
