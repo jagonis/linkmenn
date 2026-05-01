@@ -480,7 +480,13 @@ const StockPurchasePage = () => {
   };
 
   const simplifyString = (str: string) => {
-    return str.toLowerCase().replace(/[^a-z0-9]/g, "").trim();
+    if (!str) return "";
+    return str.toLowerCase()
+      .replace(/[^a-z0-9 ]/g, " ") // replace special chars with space
+      .split(/\s+/) // split by whitespace
+      .filter(w => w.length > 2) // only keep words > 2 chars
+      .sort()
+      .join("");
   };
 
   const normalizeDate = (dateStr: string) => {
@@ -516,8 +522,14 @@ const StockPurchasePage = () => {
         if (record.product_id && p.product_code && p.product_code === record.product_id) return true;
         // 3. Match by Name (exact)
         if (record.product_name && p.name.toLowerCase() === record.product_name.toLowerCase()) return true;
-        // 4. Match by Name (fuzzy/simplified)
+        // 4. Match by Keyword (simplified)
         if (simplifiedImportName && simplifyString(p.name) === simplifiedImportName) return true;
+        // 5. Broad Match (if import name contains system name or vice-versa)
+        if (record.product_name && p.name) {
+          const n1 = p.name.toLowerCase();
+          const n2 = record.product_name.toLowerCase();
+          if (n1.includes(n2) || n2.includes(n1)) return true;
+        }
         return false;
       });
 
@@ -529,8 +541,9 @@ const StockPurchasePage = () => {
       
       return {
         product_id: prod?.id || "",
-        product_name: prod?.name || record.product_name || record.product_id || "",
-        batch_number: record.batch_number || "",
+        // ALWAYS use the system name if a match was found (keeps history clean)
+        product_name: prod?.name || record.product_name || record.product_id || "Unknown Product",
+        batch_number: record.batch_number || "N/A",
         expiry_date: normalizeDate(record.expiry_date || ""),
         quantity: qty,
         purchase_price: Number(record.net_rate) || Number(record.rate) || calculatedRate || prod?.buying_price || 0,
