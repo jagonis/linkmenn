@@ -110,15 +110,7 @@ const SettingsPage = () => {
         .footer .powered { margin-top: 6px; font-size: 9px; color: #aaa; }
       </style></head><body>
         <div class="header">
-          <div class="header-row">
-            ${logoHtml}
-            <div class="header-info">
-              <h1>${receipt.businessName}</h1>
-              <div class="tagline">${receipt.tagline || ""}</div>
-              <div class="address">${receipt.address || ""}</div>
-              <div class="contact">${receipt.phone || ""}${receipt.email ? " | " + receipt.email : ""}</div>
-            </div>
-          </div>
+          ${logoHtml}
         </div>
         <div class="meta">
           <div class="meta-row"><span class="meta-label">Receipt</span><span class="meta-value">#REC-000123</span></div>
