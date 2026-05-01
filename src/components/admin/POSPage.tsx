@@ -779,6 +779,8 @@ const POSPage = () => {
     setSubmitting(true);
     try {
       const saleDatetime = new Date(`${saleDate}T${saleTime}:00`).toISOString();
+      let preservedPurchaseAt: string | null = null;
+      let preservedPaymentAt: string | null = null;
 
       // If editing an existing sale: reverse its previous effects so we update in place (no duplicate)
       if (editingSaleId) {
@@ -800,10 +802,15 @@ const POSPage = () => {
         // 2. Reverse customer_credits totals tied to this order's previous credit_transactions
         const { data: oldTxns } = await supabase
           .from("credit_transactions")
-          .select("customer_credit_id, type, amount")
-          .eq("order_id", editingSaleId);
+          .select("customer_credit_id, type, amount, created_at")
+          .eq("order_id", editingSaleId)
+          .order("created_at", { ascending: true });
         if (oldTxns && oldTxns.length) {
           const creditId = (oldTxns[0] as any).customer_credit_id;
+          for (const t of oldTxns as any[]) {
+            if (t.type === "purchase" && !preservedPurchaseAt) preservedPurchaseAt = t.created_at;
+            if (t.type === "payment" && !preservedPaymentAt) preservedPaymentAt = t.created_at;
+          }
           const { data: cc } = await supabase.from("customer_credits").select("*").eq("id", creditId).single();
           if (cc) {
             let spentAdj = 0, paidAdj = 0;
@@ -937,6 +944,7 @@ const POSPage = () => {
           amount: total,
           description: `POS Sale #${order.id.slice(0, 8)} - ${cart.length} items${customerType === "wholesale" ? " (Wholesale)" : ""}${isBackdated ? ` [Backdated: ${saleDate}]` : ""}${manualClose !== null ? ` [Manual balance set: UGX ${manualClose.toLocaleString()}]` : ""}`,
           order_id: order.id,
+          ...(preservedPurchaseAt ? { created_at: preservedPurchaseAt } : (isBackdated ? { created_at: saleDatetime } : {})),
         } as any);
 
         if (creditToApply > 0) {
@@ -946,6 +954,7 @@ const POSPage = () => {
             amount: creditToApply,
             description: `Credit applied to order #${order.id.slice(0, 8)}`,
             order_id: order.id,
+            ...(preservedPaymentAt ? { created_at: preservedPaymentAt } : (isBackdated ? { created_at: saleDatetime } : {})),
           } as any);
         }
       } else {
@@ -976,6 +985,7 @@ const POSPage = () => {
             amount: total,
             description: `POS Sale #${order.id.slice(0, 8)} - ${cart.length} items${manualOpen !== null ? ` [Opening: UGX ${manualOpen.toLocaleString()}]` : ""}${manualClose !== null ? ` [Closing: UGX ${manualClose.toLocaleString()}]` : ""}`,
             order_id: order.id,
+            ...(preservedPurchaseAt ? { created_at: preservedPurchaseAt } : (isBackdated ? { created_at: saleDatetime } : {})),
           } as any);
         }
       }
