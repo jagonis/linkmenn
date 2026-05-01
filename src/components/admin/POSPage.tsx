@@ -124,6 +124,7 @@ const POSPage = () => {
   // Manual balance override (opening = before this sale, closing = after this sale)
   const [manualOpeningBalance, setManualOpeningBalance] = useState("");
   const [manualClosingBalance, setManualClosingBalance] = useState("");
+  const [closingEdited, setClosingEdited] = useState(false);
 
   const [saleDate, setSaleDate] = useState(() => new Date().toISOString().split("T")[0]);
   const [saleTime, setSaleTime] = useState(() => {
