@@ -1073,7 +1073,8 @@ const POSPage = () => {
         .items-header { display: flex; justify-content: space-between; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; color: #666; padding: 8px 0; border-bottom: 1px dashed #ccc; }
         .item-row { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid #e5e7eb; font-size: 12px; }
         .item-name { flex: 1; font-weight: 700; color: #1a1a1a; }
-        .item-qty { width: 45px; text-align: center; color: #444; font-weight: 700; }
+        .item-qty { width: 55px; text-align: center; color: #444; font-weight: 700; }
+        .item-unit-price { width: 100px; text-align: right; color: #444; font-weight: 600; font-size: 11px; }
         .item-price { width: 90px; text-align: right; font-weight: 800; color: #1a1a1a; }
         .item-note { font-size: 9px; color: #888; font-style: italic; }
         .total-section { border-top: 1px dashed #ccc; padding: 12px 0; margin: 14px 0; display: flex; justify-content: space-between; align-items: center; }
