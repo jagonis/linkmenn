@@ -20,7 +20,7 @@ const TARGET_CONFIG: Record<ImportTarget, {
   optionalColumns: string[];
   sampleRow: Record<string, string>;
 }> = {
-  products: {
+  medicines: {
     label: "Products / Inventory",
     requiredColumns: ["name", "price", "unit"],
     optionalColumns: ["description", "stock", "batch_number", "expiry_date", "product_code", "is_active", "requires_prescription"],
@@ -32,7 +32,7 @@ const TARGET_CONFIG: Record<ImportTarget, {
     optionalColumns: ["contact_person", "phone", "email", "address", "payment_terms"],
     sampleRow: { name: "MedPharma Ltd", contact_person: "John Doe", phone: "+256700000000", email: "info@medpharma.ug", address: "Kampala" },
   },
-  product_batches: {
+  medicine_batches: {
     label: "Product Batches",
     requiredColumns: ["product_id", "batch_number", "expiry_date", "quantity"],
     optionalColumns: ["mfg_date", "purchase_price", "mrp"],
