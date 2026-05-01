@@ -4,6 +4,7 @@ import { Calendar, Search, Filter, BookOpen, ArrowUpDown, ChevronDown, ChevronRi
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import BusinessBalanceCards from "./BusinessBalanceCards";
 
 interface VoucherEntry {
   id: string;

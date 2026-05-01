@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Printer, TrendingUp, TrendingDown, Scale, ChevronDown, ChevronRight } from "lucide-react";
+import BusinessBalanceCards from "./BusinessBalanceCards";
 
 interface LedgerEntry {
   account_name: string;
