@@ -235,7 +235,8 @@ const SalesHistoryPage = () => {
         .items-header { display: flex; justify-content: space-between; font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.8px; color: #000; padding: 8px 0; border-bottom: 1px dashed #000; }
         .item-row { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid #333; font-size: 12px; }
         .item-name { flex: 1; font-weight: 800; color: #000; }
-        .item-qty { width: 45px; text-align: center; color: #000; font-weight: 800; }
+        .item-qty { width: 55px; text-align: center; color: #000; font-weight: 800; }
+        .item-unit-price { width: 100px; text-align: right; color: #000; font-weight: 700; font-size: 11px; }
         .item-price { width: 90px; text-align: right; font-weight: 900; color: #000; }
         .total-section { border-top: 1px dashed #000; padding: 12px 0; margin: 14px 0; display: flex; justify-content: space-between; align-items: center; }
         .total-label { font-size: 14px; font-weight: 900; }
@@ -269,14 +270,13 @@ const SalesHistoryPage = () => {
           <div class="meta-row"><span class="meta-label">Date</span><span class="meta-value">${saleDate.toLocaleDateString("en-UG", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}</span></div>
           <div class="meta-row"><span class="meta-label">Payment</span><span class="meta-value">${payLabel}</span></div>${balanceSection}
         </div>
-        <div class="items-header"><span style="flex:1">Item</span><span style="width:45px;text-align:center">Qty</span><span style="width:90px;text-align:right">Amount</span></div>
+        <div class="items-header"><span style="flex:1">Item</span><span style="width:55px;text-align:center">Qty</span><span style="width:100px;text-align:right">Unit Price</span><span style="width:90px;text-align:right">Amount</span></div>
         ${sale.order_items.map(item => {
           const price = item.unit_price;
           const prod = getProduct(item.product_id);
           const unitLabel = prod?.unit || "unit";
           const qtyLabel = `${item.quantity} ${unitLabel}${item.quantity > 1 ? "s" : ""}`;
-          const unitNote = `<br/><span style="font-size:10px;color:#555;font-weight:600;">@ UGX ${price.toLocaleString()}/${unitLabel}</span>`;
-          return `<div class="item-row"><span class="item-name">${getProductName(item.product_id)}${unitNote}</span><span class="item-qty">${qtyLabel}</span><span class="item-price">UGX ${(price * item.quantity).toLocaleString()}</span></div>`;
+          return `<div class="item-row"><span class="item-name">${getProductName(item.product_id)}</span><span class="item-qty">${qtyLabel}</span><span class="item-unit-price">@ UGX ${price.toLocaleString()}/${unitLabel}</span><span class="item-price">UGX ${(price * item.quantity).toLocaleString()}</span></div>`;
         }).join("")}
         <div class="total-section">
           <span class="total-label">TOTAL</span>

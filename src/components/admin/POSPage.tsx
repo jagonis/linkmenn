@@ -1073,7 +1073,8 @@ const POSPage = () => {
         .items-header { display: flex; justify-content: space-between; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; color: #666; padding: 8px 0; border-bottom: 1px dashed #ccc; }
         .item-row { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid #e5e7eb; font-size: 12px; }
         .item-name { flex: 1; font-weight: 700; color: #1a1a1a; }
-        .item-qty { width: 45px; text-align: center; color: #444; font-weight: 700; }
+        .item-qty { width: 55px; text-align: center; color: #444; font-weight: 700; }
+        .item-unit-price { width: 100px; text-align: right; color: #444; font-weight: 600; font-size: 11px; }
         .item-price { width: 90px; text-align: right; font-weight: 800; color: #1a1a1a; }
         .item-note { font-size: 9px; color: #888; font-style: italic; }
         .total-section { border-top: 1px dashed #ccc; padding: 12px 0; margin: 14px 0; display: flex; justify-content: space-between; align-items: center; }
@@ -1121,13 +1122,15 @@ const POSPage = () => {
           <div class="meta-row"><span class="meta-label">Opening Balance</span><span class="meta-value">UGX ${openingBalance.toLocaleString()}</span></div>
           <div class="meta-row"><span class="meta-label">Closing Balance</span><span class="meta-value" style="color:${closingBalance > 0 ? '#b91c1c' : '#15803d'}">UGX ${closingBalance.toLocaleString()}</span></div>
         </div>
-        <div class="items-header"><span style="flex:1">Item</span><span style="width:45px;text-align:center">Qty</span><span style="width:90px;text-align:right">Amount</span></div>
+        <div class="items-header"><span style="flex:1">Item</span><span style="width:55px;text-align:center">Qty</span><span style="width:100px;text-align:right">Unit Price</span><span style="width:90px;text-align:right">Amount</span></div>
         ${items.map(i => {
           const price = getEffectivePrice(i.product, i.customPrice, i.sellingUnit);
           const hasCustom = i.customPrice !== null || (customerType === "wholesale" && i.product.wholesale_price > 0);
-          const qtyLabel = i.sellingUnit ? `${i.quantity} ${i.sellingUnit.name}s` : String(i.quantity);
-          const pieceNote = i.sellingUnit ? `<br/><span class="item-note">Sold by ${i.sellingUnit.name} @ UGX ${price.toLocaleString()}/${i.sellingUnit.name}</span>` : "";
-          return `<div class="item-row"><span class="item-name">${i.product.name}${pieceNote}${hasCustom ? `<br/><span class="item-note">${i.customPrice !== null ? "Negotiated price" : "Wholesale price"}: UGX ${price.toLocaleString()}/${i.sellingUnit ? i.sellingUnit.name : "unit"}</span>` : ""}</span><span class="item-qty">${qtyLabel}</span><span class="item-price">UGX ${(price * i.quantity).toLocaleString()}</span></div>`;
+          const unitName = i.sellingUnit ? i.sellingUnit.name : (i.product.unit || "unit");
+          const qtyLabel = `${i.quantity} ${unitName}${i.quantity > 1 ? "s" : ""}`;
+          const noteText = hasCustom ? (i.customPrice !== null ? "Negotiated" : "Wholesale") : "";
+          const noteLine = noteText ? `<br/><span class="item-note">${noteText} price</span>` : "";
+          return `<div class="item-row"><span class="item-name">${i.product.name}${noteLine}</span><span class="item-qty">${qtyLabel}</span><span class="item-unit-price">@ UGX ${price.toLocaleString()}/${unitName}</span><span class="item-price">UGX ${(price * i.quantity).toLocaleString()}</span></div>`;
         }).join("")}
         ${(() => {
           const rxItems = items.filter(i => i.product.requires_prescription && prescriptionRules[i.product.id]?.length > 0);
