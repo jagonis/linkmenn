@@ -187,7 +187,13 @@ const StockPurchasePage = () => {
     const loadedItems = [
       ...(invoiceRes.data ? [{ type: "invoice", ...invoiceRes.data }] : []),
       ...(ledgerRes.data || []).map((l: any) => ({ type: "ledger", ...l })),
-      ...voucherItems.map((v: any) => ({ type: "item", ...v })),
+      ...voucherItems.map((v: any) => ({ 
+        type: "item", 
+        ...v, 
+        // Ensure both properties exist for the view
+        products: v.medicines || v.products,
+        medicines: v.medicines || v.products
+      })),
     ];
     setPurchaseItems(prev => ({ ...prev, [voucherId]: loadedItems }));
     return loadedItems;
@@ -399,10 +405,14 @@ const StockPurchasePage = () => {
     try {
       const voucherNumber = `PV-${Date.now().toString(36).toUpperCase()}`;
       const { data: voucher, error: vErr } = await supabase.from("journals").insert({
-        voucher_number: voucherNumber, voucher_type: "purchase",
+        voucher_number: voucherNumber, 
+        voucher_type: "purchase",
+        voucher_date: invoiceDate,
         party_name: supplierName,
         narration: `Stock purchase - Invoice: ${invoiceNumber}. ${notes}`.trim(),
-        total_amount: totalAmount, created_by: user?.id,
+        total_amount: totalAmount, 
+        status: "approved",
+        created_by: user?.id,
       } as any).select().single();
       if (vErr) throw vErr;
 
@@ -954,8 +964,12 @@ const StockPurchasePage = () => {
                                     {items.filter((i: any) => i.type === "item").map((item: any, idx: number) => (
                                       <tr key={item.id} className="border-b border-border">
                                         <td className="py-1.5 text-muted-foreground">{idx + 1}</td>
-                                        <td className="py-1.5 font-medium">{item.products?.name || item.description || "Unknown"}</td>
-                                        <td className="text-right py-1.5">{item.quantity} {item.products?.unit || ""}</td>
+                                        <td className="py-1.5 font-medium">
+                                          {item.products?.name || item.medicines?.name || item.description || "Unknown Item"}
+                                        </td>
+                                        <td className="text-right py-1.5">
+                                          {item.quantity} {item.products?.unit || item.medicines?.unit || ""}
+                                        </td>
                                         <td className="text-right py-1.5">UGX {Number(item.rate).toLocaleString()}</td>
                                         <td className="text-right py-1.5 font-semibold">UGX {Number(item.amount).toLocaleString()}</td>
                                       </tr>
