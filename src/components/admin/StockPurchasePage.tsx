@@ -470,6 +470,20 @@ const StockPurchasePage = () => {
     }
   };
 
+  const normalizeDate = (dateStr: string) => {
+    if (!dateStr) return "";
+    const clean = dateStr.trim();
+    // Handle DD/MM/YYYY or DD-MM-YYYY
+    const dmyMatch = clean.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+    if (dmyMatch) {
+      const [_, d, m, y] = dmyMatch;
+      return `${y}-${m.padStart(2, "0")}-${d.padStart(2, "0")}`;
+    }
+    // Handle YYYY-MM-DD (already correct)
+    if (/^\d{4}-\d{2}-\d{2}$/.test(clean)) return clean;
+    return clean;
+  };
+
   const handleImportData = (data: any[]) => {
     const newLines: LineItem[] = data.map(record => {
       // Find product by ID or Name
@@ -488,11 +502,11 @@ const StockPurchasePage = () => {
         product_id: prod?.id || record.product_id || "",
         product_name: record.product_name || prod?.name || "",
         batch_number: record.batch_number || "",
-        expiry_date: record.expiry_date || "",
+        expiry_date: normalizeDate(record.expiry_date || ""),
         quantity: qty,
         purchase_price: Number(record.net_rate) || Number(record.rate) || calculatedRate || prod?.buying_price || 0,
         selling_price: hasBothPrices ? Number(record.rate) : (Number(record.rate) > 0 ? Number(record.rate) * 1.2 : prod?.price || 0),
-        mfg_date: record.mfg_date || "",
+        mfg_date: normalizeDate(record.mfg_date || ""),
         unit: record.unit || prod?.unit || "",
       };
     });
