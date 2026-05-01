@@ -64,8 +64,9 @@ const SalesHistoryPage = () => {
   const getProductName = (id: string) => products.find(p => p.id === id)?.name || "Unknown";
 
   const filtered = sales.filter(s => {
-    const matchSearch = s.customer_name.toLowerCase().includes(search.toLowerCase()) ||
-      s.id.toLowerCase().includes(search.toLowerCase()) || s.phone.includes(search);
+    const q = search.toLowerCase();
+    const matchSearch = (s.customer_name || "").toLowerCase().includes(q) ||
+      (s.id || "").toLowerCase().includes(q) || (s.phone || "").includes(search);
     const matchPayment = !filterPayment || s.payment_method === filterPayment;
     return matchSearch && matchPayment;
   });
