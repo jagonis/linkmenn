@@ -64,6 +64,7 @@ const SalesHistoryPage = () => {
   useEffect(() => { fetchSales(); }, [dateFrom, dateTo]);
 
   const getProductName = (id: string) => products.find(p => p.id === id)?.name || "Unknown";
+  const getProduct = (id: string) => products.find(p => p.id === id);
 
   const filtered = sales.filter(s => {
     const q = search.toLowerCase();
