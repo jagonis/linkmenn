@@ -7,9 +7,11 @@
 // ── Schema definitions for each importable table ──────────────────────
 export type ImportTarget =
   | "medicines"
+  | "products"
   | "suppliers"
   | "customer_credits"
   | "medicine_batches"
+  | "product_batches"
   | "tally_vouchers"
   | "categories"
   | "purchase_invoices";
