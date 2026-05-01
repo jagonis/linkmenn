@@ -22,9 +22,9 @@ export default defineConfig(({ mode }) => ({
       },
       includeAssets: ["pwa-icon-192.png", "pwa-icon-512.png"],
       manifest: {
-        name: "Maridallah Pharmacy Limited",
-        short_name: "Maridallah PH",
-        description: "Pharmacy management system - Maridallah Pharmacy Limited",
+        name: "Marvid Pharmaceutical UG",
+        short_name: "Marvid PH",
+        description: "Pharmacy management system - Marvid Pharmaceutical UG",
         start_url: "/auth",
         display: "standalone",
         background_color: "#0f172a",
@@ -46,7 +46,6 @@ export default defineConfig(({ mode }) => ({
       },
       workbox: {
         globPatterns: ["**/*.{js,css,html,ico,png,svg,jpg,jpeg,webp,woff,woff2}"],
-        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         navigateFallbackDenylist: [/^\/~oauth/],
         runtimeCaching: [
           {

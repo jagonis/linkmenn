@@ -1,12 +1,12 @@
 import { useState, useEffect } from "react";
 
 const DEFAULT_SETTINGS = {
-  businessName: "Maridallah Pharmacy Limited",
+  businessName: "Marvid Pharmacy Limited",
   tagline: "Your Health, Our Priority",
   address: "Wilson Rd, Old Kampala, Kampala, Uganda",
   phone: "+256 758 246905",
-  email: "maridallahpharmacy@gmail.com",
-  footerNote: "Thank you for choosing Maridallah Pharmacy Limited!",
+  email: "marvidpharmacyltd@gmail.com",
+  footerNote: "Thank you for choosing Marvid Pharmacy Limited!",
   showLogo: true,
   logoUrl: "https://ogygtkyeepmaljsnoapg.supabase.co/storage/v1/object/public/product-images/receipt-logo/default-logo.png",
   logoSize: "60px",

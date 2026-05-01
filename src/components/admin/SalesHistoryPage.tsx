@@ -107,7 +107,7 @@ const SalesHistoryPage = () => {
         .footer { margin-top: 24px; text-align: center; font-size: 10px; color: #aaa; border-top: 1px solid #eee; padding-top: 10px; }
         @media print { body { padding: 0; } }
       </style></head><body>
-      <h1>Maridallah Pharmacy Limited — Sales History</h1>
+      <h1>Marvid Pharmaceutical UG — Sales History</h1>
       <div class="period">${dateFrom} to ${dateTo} · ${filtered.length} transactions</div>
       <div class="stats">
         <div class="stat"><div class="stat-label">Total Revenue</div><div class="stat-value">UGX ${totalRevenue.toLocaleString()}</div></div>
@@ -125,7 +125,7 @@ const SalesHistoryPage = () => {
           </div>`).join("")}
         </div>
       `).join("")}
-      <div class="footer">Generated ${new Date().toLocaleString()} — Maridallah Pharmacy Limited</div>
+      <div class="footer">Generated ${new Date().toLocaleString()} — Marvid Pharmaceutical UG</div>
     </body></html>`);
     win.document.close();
     win.print();
@@ -134,7 +134,7 @@ const SalesHistoryPage = () => {
   const reprintReceipt = async (sale: SaleRecord) => {
     const settingsRaw = localStorage.getItem("marvid_receipt_settings");
     const settings = settingsRaw ? JSON.parse(settingsRaw) : {
-      businessName: "Maridallah Pharmacy Limited",
+      businessName: "Marvid Pharmaceutical UG",
       tagline: "Your Health, Our Priority",
       address: "Kampala, Uganda",
       phone: "+256 700 000000",

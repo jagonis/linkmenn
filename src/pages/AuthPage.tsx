@@ -62,7 +62,7 @@ const AuthPage = () => {
 
       <div className="w-full max-w-sm bg-card rounded-2xl border border-border shadow-lg p-8 animate-fade-in">
         <div className="text-center mb-8">
-          <img src={logo} alt="Maridallah" className="h-12 mx-auto mb-4" />
+          <img src={logo} alt="Marvid" className="h-12 mx-auto mb-4" />
           <h1 className="text-xl font-bold">{mode === "login" ? "Welcome Back" : "Create Account"}</h1>
           <p className="text-sm text-muted-foreground">
             {mode === "login" ? "Sign in to your account" : "Sign up to start ordering"}

@@ -8,12 +8,12 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 
 const DEFAULT_RECEIPT = {
-  businessName: "Maridallah Pharmacy Limited",
+  businessName: "Marvid Pharmaceutical UG",
   tagline: "Your Health, Our Priority",
   address: "Kampala, Uganda",
   phone: "+256 700 000 000",
-  email: "info@maridallah.com",
-  footerNote: "Thank you for choosing Maridallah Pharmacy Limited!",
+  email: "info@marvid.com",
+  footerNote: "Thank you for choosing Marvid Pharmaceutical!",
   showLogo: true,
   logoUrl: "https://ogygtkyeepmaljsnoapg.supabase.co/storage/v1/object/public/product-images/receipt-logo/default-logo.png",
   logoSize: "60px",

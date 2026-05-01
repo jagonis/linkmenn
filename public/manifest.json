@@ -1,7 +1,7 @@
 {
-  "name": "Maridallah Pharmacy Limited",
-  "short_name": "Maridallah PH",
-  "description": "Pharmacy management system - Maridallah Pharmacy Limited",
+  "name": "Marvid Pharmaceutical UG",
+  "short_name": "Marvid PH",
+  "description": "Pharmacy management system - Marvid Pharmaceutical UG",
   "start_url": "/auth",
   "display": "standalone",
   "background_color": "#0f172a",

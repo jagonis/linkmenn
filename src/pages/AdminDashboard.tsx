@@ -16,7 +16,9 @@ import { CalendarIcon } from "lucide-react";
 import AdminLayout from "@/components/admin/AdminLayout";
 import InventoryPage from "@/components/admin/InventoryPage";
 import OrdersPage from "@/components/admin/OrdersPage";
+import SalesReportPage from "@/components/admin/SalesReportPage";
 import SettingsPage from "@/components/admin/SettingsPage";
+import POSPage from "@/components/admin/POSPage";
 import POSInlinePage from "@/components/admin/POSInlinePage";
 import CustomerCreditsPage from "@/components/admin/CustomerCreditsPage";
 import ProductPreviewPage from "@/components/admin/ProductPreviewPage";
@@ -34,30 +36,6 @@ import ExpensePage from "@/components/admin/ExpensePage";
 import ReportsHubPage from "@/components/admin/ReportsHubPage";
 import AuditLogPage from "@/components/admin/AuditLogPage";
 import GRNEntryPage from "@/components/admin/GRNEntryPage";
-import ErpDashboard from "@/components/admin/erp/ErpDashboard";
-import ChartOfAccountsPage from "@/components/admin/erp/ChartOfAccountsPage";
-import JournalEntryPage from "@/components/admin/erp/JournalEntryPage";
-import LedgerPage from "@/components/admin/erp/LedgerPage";
-import TrialBalancePage from "@/components/admin/erp/TrialBalancePage";
-import InvoicePage from "@/components/admin/erp/InvoicePage";
-import PartiesPage from "@/components/admin/erp/PartiesPage";
-import TaxRatesPage from "@/components/admin/erp/TaxRatesPage";
-import FiscalYearsPage from "@/components/admin/erp/FiscalYearsPage";
-import InventoryItemsPage from "@/components/admin/erp/InventoryItemsPage";
-import StubPage from "@/components/admin/erp/StubPage";
-import StockMovementPage from "@/components/admin/erp/StockMovementPage";
-import ProfitLossPage from "@/components/admin/erp/ProfitLossPage";
-import BalanceSheetPage from "@/components/admin/erp/BalanceSheetPage";
-import CashFlowPage from "@/components/admin/erp/CashFlowPage";
-import AgedDebtorsPage from "@/components/admin/erp/AgedDebtorsPage";
-import VatReturnsPage from "@/components/admin/erp/VatReturnsPage";
-import ReceiptsPage from "@/components/admin/erp/ReceiptsPage";
-import PaymentsPage from "@/components/admin/erp/PaymentsPage";
-import BillsPage from "@/components/admin/erp/BillsPage";
-import CompanyInfoPage from "@/components/admin/erp/CompanyInfoPage";
-import UsersRolesPage from "@/components/admin/erp/UsersRolesPage";
-import EmployeesPage from "@/components/admin/erp/EmployeesPage";
-import PayRunsPage from "@/components/admin/erp/PayRunsPage";
 
 const DashboardOverview = () => {
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
@@ -328,18 +306,20 @@ const AdminDashboard = () => {
 
   const getPageContent = () => {
     if (path === "/admin/pos") return <POSInlinePage />;
+    if (path === "/admin/pos-classic") return <POSPage />;
+    if (path === "/admin/pos-inline") return <POSInlinePage />;
     if (path === "/admin/inventory") return <InventoryPage />;
     if (path === "/admin/stock-purchase") return <StockPurchasePage />;
     if (path === "/admin/batches") return <BatchManagementPage />;
     if (path === "/admin/orders") return <OrdersPage />;
-    if (path === "/admin/reports") return <ReportsHubPage />;
+    if (path === "/admin/reports") return <SalesReportPage />;
     if (path === "/admin/sales-history") return <SalesHistoryPage />;
     if (path === "/admin/credits") return <CustomerCreditsPage />;
     if (path === "/admin/preview") return <ProductPreviewPage />;
     if (path === "/admin/analytics") return <CustomerAnalyticsPage />;
     if (path === "/admin/prescriptions") return <PrescriptionRulesPage />;
     if (path === "/admin/accounting") return <AccountingPage />;
-
+    
     if (path === "/admin/suppliers") return <SupplierManagementPage />;
     if (path === "/admin/day-book") return <DayBookPage />;
     if (path === "/admin/expenses") return <ExpensePage />;
@@ -347,39 +327,6 @@ const AdminDashboard = () => {
     if (path === "/admin/reports-hub") return <ReportsHubPage />;
     if (path === "/admin/audit") return <AuditLogPage />;
     if (path === "/admin/grn") return <GRNEntryPage />;
-
-    // ERP - Accounting
-    if (path === "/admin/coa") return <ChartOfAccountsPage />;
-    if (path === "/admin/journal") return <JournalEntryPage />;
-    if (path === "/admin/ledger") return <LedgerPage />;
-    if (path === "/admin/trial-balance") return <TrialBalancePage />;
-    // ERP - Sales
-    if (path === "/admin/invoices") return <InvoicePage />;
-    if (path === "/admin/customers") return <PartiesPage />;
-    if (path === "/admin/receipts") return <ReceiptsPage />;
-    // ERP - Purchases
-    if (path === "/admin/bills") return <BillsPage />;
-    if (path === "/admin/payments") return <PaymentsPage />;
-    // ERP - Inventory
-    if (path === "/admin/items") return <InventoryItemsPage />;
-    if (path === "/admin/stock-movement") return <StockMovementPage />;
-    // ERP - Payroll
-    if (path === "/admin/employees") return <EmployeesPage />;
-    if (path === "/admin/payruns") return <PayRunsPage />;
-    // ERP - Tax
-    if (path === "/admin/tax-rates") return <TaxRatesPage />;
-    if (path === "/admin/vat-returns") return <VatReturnsPage />;
-    // ERP - Reports
-    if (path === "/admin/pnl") return <ProfitLossPage />;
-    if (path === "/admin/balance-sheet") return <BalanceSheetPage />;
-    if (path === "/admin/cash-flow") return <CashFlowPage />;
-    if (path === "/admin/aged-debtors") return <AgedDebtorsPage />;
-    // ERP - Settings
-    if (path === "/admin/fiscal-year") return <FiscalYearsPage />;
-    if (path === "/admin/company") return <CompanyInfoPage />;
-    if (path === "/admin/users") return <UsersRolesPage />;
-
-    if (path === "/admin") return <ErpDashboard />;
     return <DashboardOverview />;
   };
 
@@ -404,30 +351,6 @@ const AdminDashboard = () => {
     if (path === "/admin/reports-hub") return "Financial Reports";
     if (path === "/admin/audit") return "Audit Trail";
     if (path === "/admin/grn") return "Goods Received Note";
-
-    if (path === "/admin/coa") return "Chart of Accounts";
-    if (path === "/admin/journal") return "Journal Entry";
-    if (path === "/admin/ledger") return "Ledger";
-    if (path === "/admin/trial-balance") return "Trial Balance";
-    if (path === "/admin/invoices") return "Invoices";
-    if (path === "/admin/customers") return "Customers & Suppliers";
-    if (path === "/admin/receipts") return "Receipts";
-    if (path === "/admin/bills") return "Bills";
-    if (path === "/admin/payments") return "Payments";
-    if (path === "/admin/items") return "Inventory Items";
-    if (path === "/admin/stock-movement") return "Stock Movement";
-    if (path === "/admin/employees") return "Employees";
-    if (path === "/admin/payruns") return "Pay Runs";
-    if (path === "/admin/tax-rates") return "Tax Rates";
-    if (path === "/admin/vat-returns") return "VAT Returns";
-    if (path === "/admin/pnl") return "Profit & Loss";
-    if (path === "/admin/balance-sheet") return "Balance Sheet";
-    if (path === "/admin/cash-flow") return "Cash Flow";
-    if (path === "/admin/aged-debtors") return "Aged Debtors";
-    if (path === "/admin/fiscal-year") return "Fiscal Year";
-    if (path === "/admin/company") return "Company Info";
-    if (path === "/admin/users") return "Users & Roles";
-
     return "Dashboard";
   };
 

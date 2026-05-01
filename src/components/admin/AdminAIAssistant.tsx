@@ -12,7 +12,7 @@ type Msg = { role: "user" | "assistant"; content: string };
 
 const INITIAL_MSG: Msg = {
   role: "assistant",
-  content: "Hey Admin 👋 I'm **Maridallah AI**. I can:\n\n• **Navigate** — *\"go to inventory\"*, *\"open POS\"*\n• **Create receipts** — *\"create receipt for John...\"*\n• **Check stock** — *\"how many Panadol?\"*\n• **Analyze sales** — *\"today's revenue\"*\n• **Manage data** — *\"show low stock alerts\"*\n\nConnected to **n8n** for automation. What do you need?",
+  content: "Hey Admin 👋 I'm **Marvid AI**. I can:\n\n• **Navigate** — *\"go to inventory\"*, *\"open POS\"*\n• **Create receipts** — *\"create receipt for John...\"*\n• **Check stock** — *\"how many Panadol?\"*\n• **Analyze sales** — *\"today's revenue\"*\n• **Manage data** — *\"show low stock alerts\"*\n\nConnected to **n8n** for automation. What do you need?",
 };
 
 const AdminAIAssistant = () => {
@@ -167,7 +167,7 @@ const AdminAIAssistant = () => {
                 <Sparkles className="h-4 w-4 text-white" />
               </div>
               <div>
-                <p className="text-sm font-semibold text-white">Maridallah AI Assistant</p>
+                <p className="text-sm font-semibold text-white">Marvid AI Assistant</p>
                 <p className="text-[10px] text-white/60">n8n ready • {location.pathname.replace("/admin", "").replace("/", "") || "dashboard"}</p>
               </div>
             </div>
@@ -238,7 +238,7 @@ const AdminAIAssistant = () => {
       <button
         onClick={() => setIsOpen(!isOpen)}
         className="h-14 w-14 rounded-full bg-gradient-to-br from-violet-600 to-indigo-600 shadow-lg shadow-violet-500/25 flex items-center justify-center hover:shadow-xl hover:scale-105 transition-all duration-200 group"
-        title="Maridallah AI Assistant"
+        title="Marvid AI Assistant"
       >
         {isOpen ? (
           <X className="h-5 w-5 text-white" />
