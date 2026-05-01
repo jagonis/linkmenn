@@ -54,7 +54,7 @@ const SalesHistoryPage = () => {
         .gte("created_at", dateFrom + "T00:00:00")
         .lte("created_at", dateTo + "T23:59:59")
         .order("created_at", { ascending: false }),
-      supabase.from("medicines").select("id, name, stock"),
+      supabase.from("medicines").select("id, name, stock, unit, pieces_per_unit"),
     ]);
     setSales((orders as SaleRecord[]) || []);
     setProducts(prods || []);
