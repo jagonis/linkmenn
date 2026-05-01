@@ -12,7 +12,7 @@ const DEFAULT_RECEIPT = {
   tagline: "Your Health, Our Priority",
   address: "Kampala, Uganda",
   phone: "+256 700 000 000",
-  email: "info@marvid.com",
+  email: "info.maridallahpharmltd@gmail.com",
   footerNote: "Thank you for choosing Maridallah Pharmaceutical!",
   showLogo: true,
   logoUrl: "https://ogygtkyeepmaljsnoapg.supabase.co/storage/v1/object/public/product-images/receipt-logo/default-logo.png",

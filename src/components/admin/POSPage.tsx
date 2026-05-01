@@ -972,7 +972,7 @@ const POSPage = () => {
       tagline: "Your Health, Our Priority",
       address: "Kampala, Uganda",
       phone: "+256 700 000000",
-      email: "info@marvid.com",
+      email: "info.maridallahpharmltd@gmail.com",
       paperWidth: "80mm",
       fontSize: "13px",
       footerNote: "Thank you for shopping with us!",

@@ -5,7 +5,7 @@ const DEFAULT_SETTINGS = {
   tagline: "Your Health, Our Priority",
   address: "Wilson Rd, Old Kampala, Kampala, Uganda",
   phone: "+256 758 246905",
-  email: "marvidpharmacyltd@gmail.com",
+  email: "info.maridallahpharmltd@gmail.com",
   footerNote: "Thank you for choosing Maridallah Pharmacy LTD!",
   showLogo: true,
   logoUrl: "https://ogygtkyeepmaljsnoapg.supabase.co/storage/v1/object/public/product-images/receipt-logo/default-logo.png",

@@ -140,7 +140,7 @@ const SupplierManagementPage = () => {
         <div class="header">
           <div>
             <div class="company">MARVID PHARMACEUTICAL UG</div>
-            <div class="company-sub">Kampala, Uganda · +256 700 000000 · info@marvid.com</div>
+            <div class="company-sub">Kampala, Uganda · +256 700 000000 · info.maridallahpharmltd@gmail.com</div>
           </div>
           <div class="po-badge">PURCHASE ORDER<br/>${poNumber}</div>
         </div>
