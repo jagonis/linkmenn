@@ -88,6 +88,30 @@ const InventoryPage = () => {
   };
 
   useEffect(() => { fetchData(); }, []);
+  
+  // Shortcuts
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Alt + N: New Product
+      if (e.altKey && e.key === "n") {
+        e.preventDefault();
+        openAdd();
+      }
+      // Alt + I: Import
+      if (e.altKey && e.key === "i") {
+        e.preventDefault();
+        setImportOpen(true);
+      }
+      // Ctrl + F: Search
+      if (e.ctrlKey && e.key === "f") {
+        e.preventDefault();
+        const searchInput = document.querySelector('input[placeholder*="Search"]') as HTMLInputElement;
+        searchInput?.focus();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [products]);
 
   const openAdd = () => {
     setEditingId(null);
