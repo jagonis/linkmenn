@@ -9,6 +9,7 @@ import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { usePersistentState, clearPersistentState } from "@/lib/page-state";
 
 interface Product {
   id: string;
@@ -89,7 +90,7 @@ const POSPage = () => {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("");
-  const [cart, setCart] = useState<CartItem[]>([]);
+  const [cart, setCart] = usePersistentState<CartItem[]>("pos.cart", []);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [barcodeInput, setBarcodeInput] = useState("");
@@ -119,12 +120,12 @@ const POSPage = () => {
   const [customerSuggestions, setCustomerSuggestions] = useState<CustomerSuggestion[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [selectedCreditBalance, setSelectedCreditBalance] = useState<number | null>(null);
-  const [applyCreditAmount, setApplyCreditAmount] = useState("");
+  const [applyCreditAmount, setApplyCreditAmount] = usePersistentState<string>("pos.applyCredit", "");
   const [lastPaymentInfo, setLastPaymentInfo] = useState<{ amount: number; date: string } | null>(null);
-  const [customerType, setCustomerType] = useState<"retail" | "wholesale">("retail");
+  const [customerType, setCustomerType] = usePersistentState<"retail" | "wholesale">("pos.customerType", "retail");
   // Manual balance override (opening = before this sale, closing = after this sale)
-  const [manualOpeningBalance, setManualOpeningBalance] = useState("");
-  const [manualClosingBalance, setManualClosingBalance] = useState("");
+  const [manualOpeningBalance, setManualOpeningBalance] = usePersistentState<string>("pos.openingBal", "");
+  const [manualClosingBalance, setManualClosingBalance] = usePersistentState<string>("pos.closingBal", "");
   const [closingEdited, setClosingEdited] = useState(false);
 
   const [saleDate, setSaleDate] = useState(() => new Date().toISOString().split("T")[0]);
@@ -133,13 +134,13 @@ const POSPage = () => {
     return `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
   });
 
-  const [customer, setCustomer] = useState({
+  const [customer, setCustomer] = usePersistentState("pos.customer", {
     name: "", phone: "", address: "", district: "Kampala",
     payment_method: "cash", payment_phone: "", notes: "",
   });
 
-  // Held receipts (park/resume)
-  const [heldReceipts, setHeldReceipts] = useState<HeldReceipt[]>([]);
+  // Held receipts (park/resume) — persisted across sessions
+  const [heldReceipts, setHeldReceipts] = usePersistentState<HeldReceipt[]>("pos.heldReceipts", []);
   const [editingSaleId, setEditingSaleId] = useState<string | null>(null);
 
   // Pick up edit from sales history
