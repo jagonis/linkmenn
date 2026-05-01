@@ -13,6 +13,7 @@ import ThemeToggle from "@/components/ThemeToggle";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import AdminAIAssistant from "@/components/admin/AdminAIAssistant";
 import SyncStatusBadge from "@/components/admin/SyncStatusBadge";
+import NotificationBell from "@/components/admin/NotificationBell";
 
 const navItems = [
   { label: "Dashboard", icon: LayoutDashboard, path: "/admin", shortcut: "1" },
