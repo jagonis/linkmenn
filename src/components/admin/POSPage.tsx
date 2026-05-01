@@ -780,7 +780,54 @@ const POSPage = () => {
     try {
       const saleDatetime = new Date(`${saleDate}T${saleTime}:00`).toISOString();
 
-      const { data: order, error: orderErr } = await supabase.from("orders").insert({
+      // If editing an existing sale: reverse its previous effects so we update in place (no duplicate)
+      if (editingSaleId) {
+        // 1. Restore stock from previous order_items
+        const { data: oldItems } = await supabase
+          .from("order_items")
+          .select("product_id, quantity")
+          .eq("order_id", editingSaleId);
+        if (oldItems) {
+          const restoreMap: Record<string, number> = {};
+          for (const it of oldItems as any[]) {
+            if (it.product_id) restoreMap[it.product_id] = (restoreMap[it.product_id] || 0) + it.quantity;
+          }
+          for (const [pid, qty] of Object.entries(restoreMap)) {
+            const { data: prod } = await supabase.from("medicines").select("stock").eq("id", pid).single();
+            if (prod) await supabase.from("medicines").update({ stock: ((prod as any).stock || 0) + qty }).eq("id", pid);
+          }
+        }
+        // 2. Reverse customer_credits totals tied to this order's previous credit_transactions
+        const { data: oldTxns } = await supabase
+          .from("credit_transactions")
+          .select("customer_credit_id, type, amount")
+          .eq("order_id", editingSaleId);
+        if (oldTxns && oldTxns.length) {
+          const creditId = (oldTxns[0] as any).customer_credit_id;
+          const { data: cc } = await supabase.from("customer_credits").select("*").eq("id", creditId).single();
+          if (cc) {
+            let spentAdj = 0, paidAdj = 0;
+            for (const t of oldTxns as any[]) {
+              if (t.type === "purchase") spentAdj += Number(t.amount);
+              else paidAdj += Number(t.amount);
+            }
+            const newSpent = Math.max(0, ((cc as any).total_spent || 0) - spentAdj);
+            const newPaid = Math.max(0, ((cc as any).total_paid || 0) - paidAdj);
+            await supabase.from("customer_credits").update({
+              total_spent: newSpent,
+              total_paid: newPaid,
+              credit_balance: newSpent - newPaid,
+              total_purchases: Math.max(0, ((cc as any).total_purchases || 1) - 1),
+            } as any).eq("id", creditId);
+          }
+        }
+        // 3. Delete old line items, prescriptions, and credit transactions
+        await supabase.from("credit_transactions").delete().eq("order_id", editingSaleId);
+        await supabase.from("order_items").delete().eq("order_id", editingSaleId);
+        await supabase.from("order_prescriptions").delete().eq("order_id", editingSaleId);
+      }
+
+      const orderPayload = {
         user_id: user!.id,
         customer_name: customer.name,
         phone: customer.phone,
@@ -788,11 +835,20 @@ const POSPage = () => {
         district: customer.district,
         payment_method: customer.payment_method,
         payment_phone: customer.payment_phone || null,
-        notes: customer.notes ? `${customer.notes}${creditToApply > 0 ? ` | Credit applied: UGX ${creditToApply.toLocaleString()}` : ""}${isBackdated ? ` | Backdated sale` : ""}` : (creditToApply > 0 ? `Credit applied: UGX ${creditToApply.toLocaleString()}` : (isBackdated ? "Backdated sale" : null)),
+        notes: customer.notes ? `${customer.notes}${creditToApply > 0 ? ` | Credit applied: UGX ${creditToApply.toLocaleString()}` : ""}${isBackdated ? ` | Backdated sale` : ""}${editingSaleId ? ` | Edited` : ""}` : (creditToApply > 0 ? `Credit applied: UGX ${creditToApply.toLocaleString()}` : (isBackdated ? "Backdated sale" : (editingSaleId ? "Edited" : null))),
         total,
         status: "processing",
-        created_at: saleDatetime,
-      } as any).select().single();
+      } as any;
+
+      let order: any;
+      let orderErr: any;
+      if (editingSaleId) {
+        const res = await supabase.from("orders").update({ ...orderPayload, updated_at: new Date().toISOString() }).eq("id", editingSaleId).select().single();
+        order = res.data; orderErr = res.error;
+      } else {
+        const res = await supabase.from("orders").insert({ ...orderPayload, created_at: saleDatetime } as any).select().single();
+        order = res.data; orderErr = res.error;
+      }
 
       if (orderErr) throw orderErr;
 
@@ -973,6 +1029,8 @@ const POSPage = () => {
       printReceipt(order.id, customer.name, cartSnapshot, total, customer.payment_method, creditToApply, amountDue, openingForReceipt, lastPaymentInfo, prescriptionRules);
       lastReceiptRef.current = () => printReceipt(order.id, customer.name, cartSnapshot, total, customer.payment_method, creditToApply, amountDue, openingForReceipt, lastPaymentInfo, prescriptionRules);
 
+      if (editingSaleId) toast.success(`Sale #${editingSaleId.slice(0, 8).toUpperCase()} updated`);
+      setEditingSaleId(null);
       setCart([]);
       setCheckoutOpen(false);
       setCustomer({ name: "", phone: "", address: "", district: "Kampala", payment_method: "cash", payment_phone: "", notes: "" });
