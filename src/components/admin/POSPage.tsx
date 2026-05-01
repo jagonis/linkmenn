@@ -800,8 +800,9 @@ const POSPage = () => {
         // 2. Reverse customer_credits totals tied to this order's previous credit_transactions
         const { data: oldTxns } = await supabase
           .from("credit_transactions")
-          .select("customer_credit_id, type, amount")
-          .eq("order_id", editingSaleId);
+          .select("customer_credit_id, type, amount, created_at")
+          .eq("order_id", editingSaleId)
+          .order("created_at", { ascending: true });
         if (oldTxns && oldTxns.length) {
           const creditId = (oldTxns[0] as any).customer_credit_id;
           const { data: cc } = await supabase.from("customer_credits").select("*").eq("id", creditId).single();
