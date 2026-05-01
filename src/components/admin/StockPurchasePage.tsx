@@ -155,15 +155,39 @@ const StockPurchasePage = () => {
 
   const loadPurchaseItems = async (voucherId: string) => {
     if (purchaseItems[voucherId]) return purchaseItems[voucherId];
-    const [invoiceRes, ledgerRes, voucherItemsRes] = await Promise.all([
+    const [invoiceRes, ledgerRes, voucherItemsRes, grnRes] = await Promise.all([
       supabase.from("purchase_invoices").select("*").eq("voucher_id", voucherId).maybeSingle(),
       supabase.from("journal_lines").select("*").eq("journal_id", voucherId),
       supabase.from("voucher_items").select("*, medicines(name, unit)").eq("voucher_id", voucherId),
+      supabase.from("goods_received_notes").select("id").eq("journal_id", voucherId).maybeSingle(),
     ]);
+
+    // Fallback: if there are no voucher_items but there is a linked GRN,
+    // load the GRN lines and present them in the same shape as voucher_items
+    // so prints, expanded view and totals all work consistently.
+    let voucherItems = voucherItemsRes.data || [];
+    if (voucherItems.length === 0 && grnRes.data?.id) {
+      const { data: grnLines } = await supabase
+        .from("grn_lines")
+        .select("id, qty_received, rate, total, batch_number, expiry_date, medicines(name, unit)")
+        .eq("grn_id", grnRes.data.id);
+      voucherItems = (grnLines || []).map((g: any) => ({
+        id: g.id,
+        quantity: g.qty_received,
+        rate: g.rate,
+        amount: g.total ?? Number(g.qty_received) * Number(g.rate),
+        description: g.medicines?.name,
+        batch_number: g.batch_number,
+        expiry_date: g.expiry_date,
+        medicines: g.medicines,
+        products: g.medicines,
+      }));
+    }
+
     const loadedItems = [
       ...(invoiceRes.data ? [{ type: "invoice", ...invoiceRes.data }] : []),
       ...(ledgerRes.data || []).map((l: any) => ({ type: "ledger", ...l })),
-      ...(voucherItemsRes.data || []).map((v: any) => ({ type: "item", ...v })),
+      ...voucherItems.map((v: any) => ({ type: "item", ...v })),
     ];
     setPurchaseItems(prev => ({ ...prev, [voucherId]: loadedItems }));
     return loadedItems;
