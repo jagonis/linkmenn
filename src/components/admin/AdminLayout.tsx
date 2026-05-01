@@ -32,6 +32,7 @@ const navItems = [
   { label: "Customer Accounts", icon: Users, path: "/admin/credits", shortcut: "0" },
   { label: "Customer Analytics", icon: BarChart3, path: "/admin/analytics", shortcut: "" },
   { label: "Suppliers", icon: Truck, path: "/admin/suppliers", shortcut: "" },
+  { label: "WhatsApp Templates", icon: MessageCircle, path: "/admin/whatsapp-templates", shortcut: "" },
   { label: "Settings", icon: Settings, path: "/admin/settings", shortcut: "" },
 ];
 
