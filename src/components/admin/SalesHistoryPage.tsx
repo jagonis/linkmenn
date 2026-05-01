@@ -243,14 +243,8 @@ const SalesHistoryPage = () => {
         @page { size: ${settings.paperWidth} auto; margin: 4mm; }
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body { font-family: 'Inter', -apple-system, sans-serif; font-size: ${settings.fontSize}; width: 100%; padding: 14px; color: #000; line-height: 1.6; font-weight: 700; -webkit-font-smoothing: antialiased; }
-        .header { padding-bottom: 14px; border-bottom: 1px dashed #ccc; margin-bottom: 14px; }
-        .header-row { display: flex; align-items: center; gap: 10px; }
-        .header-logo { width: 40px; height: 40px; object-fit: contain; border-radius: 50%; }
-        .header-info { flex: 1; }
-        .header h1 { font-size: 20px; font-weight: 900; color: #000; letter-spacing: 0.5px; margin: 0; }
-        .header .tagline { font-size: 12px; color: #000; font-weight: 700; margin-top: 2px; }
-        .header .address { font-size: 11px; color: #000; margin-top: 4px; }
-        .header .contact { font-size: 11px; color: #000; margin-top: 2px; font-weight: 700; }
+        .header { padding-bottom: 14px; border-bottom: 1px dashed #ccc; margin-bottom: 14px; text-align: center; }
+        .header-logo { max-width: 100%; max-height: 110px; width: auto; height: auto; object-fit: contain; display: block; margin: 0 auto; }
         .reprint-badge { text-align: center; background: #000; color: #fff; padding: 4px 8px; font-size: 10px; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; border-radius: 4px; margin-bottom: 10px; }
         .meta { background: transparent; padding: 0; margin-bottom: 14px; font-size: 12px; border-bottom: 1px dashed #ccc; padding-bottom: 10px; }
         .meta-row { display: flex; justify-content: flex-start; padding: 2px 0; }
@@ -277,15 +271,7 @@ const SalesHistoryPage = () => {
       </style></head><body>
         <div class="reprint-badge">⟳ RECEIPT REPRINT</div>
         <div class="header">
-          <div class="header-row">
-            ${settings.showLogo && settings.logoUrl ? `<img class="header-logo" src="${settings.logoUrl}" alt="Logo" />` : ''}
-            <div class="header-info">
-              <h1>${settings.businessName}</h1>
-              <div class="tagline">${settings.tagline || ""}</div>
-              <div class="address">${settings.address || ""}</div>
-              <div class="contact">${settings.phone || ""}${settings.email ? " | " + settings.email : ""}</div>
-            </div>
-          </div>
+          ${settings.logoUrl ? `<img class="header-logo" src="${settings.logoUrl}" alt="${settings.businessName}" />` : `<h1 style="font-size:20px;font-weight:900;margin:0;">${settings.businessName}</h1>`}
         </div>
         <div class="meta">
           <div class="meta-row"><span class="meta-label">Receipt</span><span class="meta-value">#${sale.id.slice(0, 8).toUpperCase()}</span></div>
