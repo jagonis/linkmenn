@@ -982,6 +982,7 @@ const POSPage = () => {
       setApplyCreditAmount("");
       setManualOpeningBalance("");
       setManualClosingBalance("");
+      setClosingEdited(false);
       setCustomerType("retail");
       setSelectedPrescriptions({});
       setDoctorLicense("");
