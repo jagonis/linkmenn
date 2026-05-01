@@ -8,7 +8,7 @@ const DEFAULT_SETTINGS = {
   email: "info.maridallahpharmltd@gmail.com",
   footerNote: "Thank you for choosing Maridallah Pharmacy LTD!",
   showLogo: true,
-  logoUrl: "https://ogygtkyeepmaljsnoapg.supabase.co/storage/v1/object/public/product-images/receipt-logo/default-logo.png",
+  logoUrl: "/maridallah-logo.png",
   logoSize: "60px",
   logoAlign: "center" as "left" | "center" | "right",
   paperWidth: "80mm",
