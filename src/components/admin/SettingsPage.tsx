@@ -79,23 +79,17 @@ const SettingsPage = () => {
   const [fullScreenPreview, setFullScreenPreview] = useState(false);
 
   const buildFullPreviewHtml = () => {
-    const logoHtml = receipt.showLogo && receipt.logoUrl
-      ? `<img class="header-logo" src="${receipt.logoUrl}" alt="Logo" />`
-      : "";
+    const logoHtml = receipt.logoUrl
+      ? `<img class="header-logo" src="${receipt.logoUrl}" alt="${receipt.businessName}" />`
+      : `<h1 style="font-size:20px;font-weight:900;margin:0;text-align:center;">${receipt.businessName}</h1>`;
     return `<html><head><title>Receipt Preview</title>
       <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
       <style>
         @page { size: ${receipt.paperWidth} auto; margin: 4mm; }
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body { font-family: 'Inter', -apple-system, sans-serif; font-size: ${receipt.fontSize}; width: 100%; padding: 14px; color: #0a0a0a; line-height: 1.6; font-weight: 500; }
-        .header { padding-bottom: 14px; border-bottom: 1px dashed #ccc; margin-bottom: 14px; }
-        .header-row { display: flex; align-items: center; gap: 10px; }
-        .header-logo { width: ${receipt.logoSize || '40px'}; height: ${receipt.logoSize || '40px'}; object-fit: contain; border-radius: 50%; }
-        .header-info { flex: 1; }
-        .header h1 { font-size: 20px; font-weight: 900; letter-spacing: 0.5px; margin: 0; }
-        .header .tagline { font-size: 12px; color: #555; font-weight: 600; margin-top: 2px; }
-        .header .address { font-size: 11px; color: #666; margin-top: 4px; }
-        .header .contact { font-size: 11px; color: #1F617A; margin-top: 2px; font-weight: 600; }
+        .header { padding-bottom: 14px; border-bottom: 1px dashed #ccc; margin-bottom: 14px; text-align: center; }
+        .header-logo { max-width: 100%; max-height: 110px; width: auto; height: auto; object-fit: contain; display: block; margin: 0 auto; }
         .meta { font-size: 12px; border-bottom: 1px dashed #ccc; padding-bottom: 10px; margin-bottom: 14px; }
         .meta-row { display: flex; justify-content: flex-start; padding: 2px 0; }
         .meta-label { color: #666; font-weight: 600; margin-right: 4px; }
