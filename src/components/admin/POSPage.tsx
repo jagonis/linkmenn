@@ -124,6 +124,7 @@ const POSPage = () => {
   // Manual balance override (opening = before this sale, closing = after this sale)
   const [manualOpeningBalance, setManualOpeningBalance] = useState("");
   const [manualClosingBalance, setManualClosingBalance] = useState("");
+  const [closingEdited, setClosingEdited] = useState(false);
 
   const [saleDate, setSaleDate] = useState(() => new Date().toISOString().split("T")[0]);
   const [saleTime, setSaleTime] = useState(() => {
@@ -397,6 +398,22 @@ const POSPage = () => {
   );
   const amountDue = total - creditToApply;
   const isBackdated = saleDate !== new Date().toISOString().split("T")[0];
+
+  // Auto-compute closing balance: opening + sale total − amount paid (unless user edited it)
+  useEffect(() => {
+    if (closingEdited) return;
+    const openingNum = manualOpeningBalance.trim() !== ""
+      ? Number(manualOpeningBalance) || 0
+      : (selectedCreditBalance ?? 0);
+    const paid = customer.payment_method === "credit"
+      ? 0
+      : (amountGiven.trim() !== "" ? Math.min(Number(amountGiven) || 0, amountDue) : amountDue);
+    const closing = openingNum + total - paid - creditToApply;
+    // Only autofill when there's a meaningful figure to show
+    if (manualOpeningBalance.trim() !== "" || (selectedCreditBalance ?? 0) > 0 || total > 0) {
+      setManualClosingBalance(String(Math.max(0, closing)));
+    }
+  }, [manualOpeningBalance, selectedCreditBalance, amountGiven, total, amountDue, creditToApply, customer.payment_method, closingEdited]);
 
   // Hold/Park current receipt
   const holdCurrentReceipt = useCallback(() => {
@@ -965,6 +982,7 @@ const POSPage = () => {
       setApplyCreditAmount("");
       setManualOpeningBalance("");
       setManualClosingBalance("");
+      setClosingEdited(false);
       setCustomerType("retail");
       setSelectedPrescriptions({});
       setDoctorLicense("");
@@ -1776,12 +1794,16 @@ const POSPage = () => {
                     />
                   </div>
                   <div>
-                    <label className="text-[11px] font-semibold text-amber-900 dark:text-amber-200 mb-1 block">New Balance (UGX)</label>
+                    <label className="text-[11px] font-semibold text-amber-900 dark:text-amber-200 mb-1 flex items-center justify-between">
+                      <span>New Balance (UGX)</span>
+                      {!closingEdited && manualClosingBalance && <span className="text-[9px] text-amber-700 dark:text-amber-400">🔄 Auto</span>}
+                      {closingEdited && <button type="button" onClick={() => { setClosingEdited(false); }} className="text-[9px] text-amber-700 dark:text-amber-400 underline">Reset auto</button>}
+                    </label>
                     <Input
                       type="number"
                       value={manualClosingBalance}
-                      onChange={(e) => setManualClosingBalance(e.target.value)}
-                      placeholder="e.g. 2000"
+                      onChange={(e) => { setClosingEdited(true); setManualClosingBalance(e.target.value); }}
+                      placeholder="Auto-calculated from amount paid"
                       className="h-9 text-sm bg-background"
                     />
                   </div>
