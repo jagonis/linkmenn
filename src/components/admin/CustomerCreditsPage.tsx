@@ -57,8 +57,8 @@ const CustomerCreditsPage = () => {
 
   const filtered = customers.filter(
     (c) =>
-      c.customer_name.toLowerCase().includes(search.toLowerCase()) ||
-      c.customer_phone.includes(search)
+      (c.customer_name || "").toLowerCase().includes(search.toLowerCase()) ||
+      (c.customer_phone || "").includes(search)
   );
 
   const totalOutstanding = customers.reduce((s, c) => s + Math.max(0, c.credit_balance), 0);

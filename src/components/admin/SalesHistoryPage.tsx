@@ -160,7 +160,7 @@ const SalesHistoryPage = () => {
     try {
       const { data: credit } = await supabase
         .from("customer_credits")
-        .select("id")
+        .select("id, credit_balance")
         .eq("customer_phone", sale.phone)
         .maybeSingle();
       if (credit) {
@@ -170,27 +170,39 @@ const SalesHistoryPage = () => {
           .eq("customer_credit_id", (credit as any).id)
           .order("created_at", { ascending: true })
           .order("id", { ascending: true });
-        if (txns && txns.length) {
-          let running = 0;
-          const saleTxns = (txns as any[]).filter((t) => t.order_id === sale.id);
-          for (const t of txns as any[]) {
-            if (saleTxns.length > 0 && t.order_id === sale.id && openingBalance === null) {
-              openingBalance = running;
-            }
-            const delta = t.type === "purchase" ? Number(t.amount) : -Number(t.amount);
-            running += delta;
-            if (t.order_id === sale.id) {
-              closingBalance = running;
-            }
-          }
 
-          if (saleTxns.length === 0) {
-            openingBalance = running;
-            const creditAppliedMatch = sale.notes?.match(/Credit applied: UGX ([\d,]+)/i);
-            const creditApplied = creditAppliedMatch ? Number(creditAppliedMatch[1].replace(/,/g, "")) : 0;
-            const cashPaid = sale.payment_method === "credit" ? 0 : Math.max(sale.total - creditApplied, 0);
-            closingBalance = Math.max(0, running + sale.total - creditApplied - cashPaid);
+        const currentBalance = Number((credit as any).credit_balance) || 0;
+        const allTxns = (txns as any[]) || [];
+
+        // Sum of all ledger deltas AFTER this sale's last txn (used to roll back to closing-at-time-of-sale)
+        const saleTxnIndexes: number[] = [];
+        allTxns.forEach((t, i) => { if (t.order_id === sale.id) saleTxnIndexes.push(i); });
+
+        if (saleTxnIndexes.length > 0) {
+          const lastSaleIdx = saleTxnIndexes[saleTxnIndexes.length - 1];
+          // Deltas after this sale's last txn — subtract from current balance to get closing-at-sale
+          let postDelta = 0;
+          for (let i = lastSaleIdx + 1; i < allTxns.length; i++) {
+            const t = allTxns[i];
+            postDelta += t.type === "purchase" ? Number(t.amount) : -Number(t.amount);
           }
+          closingBalance = Math.max(0, currentBalance - postDelta);
+
+          // Sum this sale's own deltas
+          let saleDelta = 0;
+          for (const idx of saleTxnIndexes) {
+            const t = allTxns[idx];
+            saleDelta += t.type === "purchase" ? Number(t.amount) : -Number(t.amount);
+          }
+          openingBalance = Math.max(0, closingBalance - saleDelta);
+        } else {
+          // No ledger entry for this sale (full cash sale or missing ledger)
+          const creditAppliedMatch = sale.notes?.match(/Credit applied: UGX ([\d,]+)/i);
+          const creditApplied = creditAppliedMatch ? Number(creditAppliedMatch[1].replace(/,/g, "")) : 0;
+          const cashPaid = sale.payment_method === "credit" ? 0 : Math.max(sale.total - creditApplied, 0);
+          const saleDelta = sale.total - creditApplied - cashPaid;
+          openingBalance = currentBalance;
+          closingBalance = Math.max(0, currentBalance + saleDelta);
         }
       }
     } catch (e) {
