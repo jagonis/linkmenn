@@ -1017,14 +1017,22 @@ const POSPage = () => {
         let voucherId: string | null = null;
 
         if (editingSaleId) {
-          const { data: existingVoucher } = await supabase
+          const { data: existingVouchers } = await supabase
             .from("journals")
-            .select("id")
+            .select("id, created_at")
             .eq("reference_id", order.id)
-            .maybeSingle();
+            .order("created_at", { ascending: true });
 
-          if (existingVoucher) {
-            voucherId = (existingVoucher as any).id;
+          if (existingVouchers && existingVouchers.length > 0) {
+            voucherId = (existingVouchers[0] as any).id;
+            const duplicateVoucherIds = (existingVouchers as any[]).slice(1).map((v) => v.id);
+
+            if (duplicateVoucherIds.length > 0) {
+              await supabase.from("journal_lines").delete().in("journal_id", duplicateVoucherIds);
+              await supabase.from("voucher_items").delete().in("voucher_id", duplicateVoucherIds);
+              await supabase.from("journals").delete().in("id", duplicateVoucherIds);
+            }
+
             await supabase.from("journal_lines").delete().eq("journal_id", voucherId);
             await supabase.from("voucher_items").delete().eq("voucher_id", voucherId);
             await supabase.from("journals").update({
