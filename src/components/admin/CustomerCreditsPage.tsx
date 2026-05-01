@@ -5,6 +5,8 @@ import { Search, CreditCard, Phone, User, X, History, ArrowUpRight, ArrowDownLef
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import SendWhatsAppDialog from "@/components/admin/SendWhatsAppDialog";
+import { TemplateVariables } from "@/lib/whatsapp-template";
 
 interface CustomerCredit {
   id: string;
