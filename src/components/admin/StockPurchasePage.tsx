@@ -302,9 +302,8 @@ const StockPurchasePage = () => {
         @page { size: ${effectivePaper} auto; margin: 8mm; }
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body { font-family: 'Inter', Arial, sans-serif; font-size: ${settings.fontSize}; padding: 14px; color: #0a0a0a; line-height: 1.6; }
-        .header { padding-bottom: 12px; border-bottom: 1px dashed #ccc; margin-bottom: 12px; }
-        .header h1 { font-size: 18px; font-weight: 900; }
-        .header .contact { font-size: 11px; color: #666; margin-top: 4px; }
+        .header { padding-bottom: 12px; border-bottom: 1px dashed #ccc; margin-bottom: 12px; text-align: center; }
+        .header-logo { max-width: 100%; max-height: 110px; width: auto; height: auto; object-fit: contain; display: block; margin: 0 auto; }
         .title { text-align: center; font-size: 14px; font-weight: 800; margin: 12px 0; text-transform: uppercase; letter-spacing: 1px; }
         .meta { background: #f0f2f5; border-radius: 6px; padding: 10px; margin-bottom: 12px; font-size: 11px; }
         .meta-row { display: flex; justify-content: space-between; padding: 2px 0; }
@@ -319,9 +318,7 @@ const StockPurchasePage = () => {
         @media print { .no-print { display: none !important; } }
       </style></head><body>
         <div class="header">
-          ${settings.showLogo && settings.logoUrl ? `<img src="${settings.logoUrl}" style="width:40px;height:40px;border-radius:50%;float:left;margin-right:10px;" />` : ''}
-          <h1>${settings.businessName}</h1>
-          <div class="contact">${settings.address} · ${settings.phone}</div>
+          ${settings.logoUrl ? `<img class="header-logo" src="${settings.logoUrl}" alt="${settings.businessName}" />` : `<h1 style="font-size:18px;font-weight:900;">${settings.businessName}</h1>`}
         </div>
         <div class="title">📦 Stock Purchase Receipt</div>
         <div class="meta">

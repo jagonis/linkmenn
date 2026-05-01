@@ -1183,14 +1183,8 @@ const POSPage = () => {
         @page { size: ${settings.paperWidth} auto; margin: 4mm; }
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body { font-family: 'Inter', -apple-system, sans-serif; font-size: ${settings.fontSize}; width: 100%; padding: 14px; color: #0a0a0a; line-height: 1.6; font-weight: 500; }
-        .header { padding-bottom: 14px; border-bottom: 1px dashed #ccc; margin-bottom: 14px; }
-        .header-row { display: flex; align-items: center; gap: 10px; }
-        .header-logo { width: ${settings.logoSize || '40px'}; height: ${settings.logoSize || '40px'}; object-fit: contain; border-radius: 50%; }
-        .header-info { flex: 1; }
-        .header h1 { font-size: 20px; font-weight: 900; color: #1a1a1a; letter-spacing: 0.5px; margin: 0; }
-        .header .tagline { font-size: 12px; color: #555; font-weight: 600; margin-top: 2px; }
-        .header .address { font-size: 11px; color: #666; margin-top: 4px; }
-        .header .contact { font-size: 11px; color: #1F617A; margin-top: 2px; font-weight: 600; }
+        .header { padding-bottom: 14px; border-bottom: 1px dashed #ccc; margin-bottom: 14px; text-align: center; }
+        .header-logo { max-width: 100%; max-height: 110px; width: auto; height: auto; object-fit: contain; display: block; margin: 0 auto; }
         .meta { background: transparent; padding: 0; margin-bottom: 14px; font-size: 12px; border-bottom: 1px dashed #ccc; padding-bottom: 10px; }
         .meta-row { display: flex; justify-content: flex-start; padding: 2px 0; }
         .meta-label { color: #666; font-weight: 600; margin-right: 4px; }
@@ -1228,15 +1222,7 @@ const POSPage = () => {
         @media print { .no-print { display: none !important; } }
       </style></head><body>
         <div class="header">
-          <div class="header-row">
-            ${settings.showLogo && settings.logoUrl ? `<img class="header-logo" src="${settings.logoUrl}" alt="Logo" />` : ''}
-            <div class="header-info">
-              <h1>${settings.businessName}</h1>
-              <div class="tagline">${settings.tagline || ""}</div>
-              <div class="address">${settings.address || ""}</div>
-              <div class="contact">${settings.phone || ""}${settings.email ? " | " + settings.email : ""}</div>
-            </div>
-          </div>
+          ${settings.logoUrl ? `<img class="header-logo" src="${settings.logoUrl}" alt="${settings.businessName}" />` : `<h1 style="font-size:20px;font-weight:900;margin:0;">${settings.businessName}</h1>`}
         </div>
         ${isBackdated ? `<div class="backdated">⚠️ BACKDATED SALE — Original Date: ${receiptDate.toLocaleDateString("en-UG", { day: "numeric", month: "short", year: "numeric" })}</div>` : ""}
         <div class="meta">

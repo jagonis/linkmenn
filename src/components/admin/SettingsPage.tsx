@@ -15,7 +15,7 @@ const DEFAULT_RECEIPT = {
   email: "info.maridallahpharmltd@gmail.com",
   footerNote: "Thank you for choosing Maridallah Pharmaceutical!",
   showLogo: true,
-  logoUrl: "https://ogygtkyeepmaljsnoapg.supabase.co/storage/v1/object/public/product-images/receipt-logo/default-logo.png",
+  logoUrl: "/maridallah-logo.png",
   logoSize: "60px",
   logoAlign: "center" as "left" | "center" | "right",
   paperWidth: "80mm",
@@ -25,9 +25,10 @@ const DEFAULT_RECEIPT = {
 const SettingsPage = () => {
   const [receipt, setReceipt] = useState(() => {
     const saved = localStorage.getItem("marvid_receipt_settings");
+    const OLD_LOGO = "https://ogygtkyeepmaljsnoapg.supabase.co/storage/v1/object/public/product-images/receipt-logo/default-logo.png";
     if (saved) {
       const parsed = { ...DEFAULT_RECEIPT, ...JSON.parse(saved) };
-      if (!parsed.logoUrl) parsed.logoUrl = DEFAULT_RECEIPT.logoUrl;
+      if (!parsed.logoUrl || parsed.logoUrl === OLD_LOGO) parsed.logoUrl = DEFAULT_RECEIPT.logoUrl;
       return parsed;
     }
     return DEFAULT_RECEIPT;
@@ -79,23 +80,17 @@ const SettingsPage = () => {
   const [fullScreenPreview, setFullScreenPreview] = useState(false);
 
   const buildFullPreviewHtml = () => {
-    const logoHtml = receipt.showLogo && receipt.logoUrl
-      ? `<img class="header-logo" src="${receipt.logoUrl}" alt="Logo" />`
-      : "";
+    const logoHtml = receipt.logoUrl
+      ? `<img class="header-logo" src="${receipt.logoUrl}" alt="${receipt.businessName}" />`
+      : `<h1 style="font-size:20px;font-weight:900;margin:0;text-align:center;">${receipt.businessName}</h1>`;
     return `<html><head><title>Receipt Preview</title>
       <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
       <style>
         @page { size: ${receipt.paperWidth} auto; margin: 4mm; }
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body { font-family: 'Inter', -apple-system, sans-serif; font-size: ${receipt.fontSize}; width: 100%; padding: 14px; color: #0a0a0a; line-height: 1.6; font-weight: 500; }
-        .header { padding-bottom: 14px; border-bottom: 1px dashed #ccc; margin-bottom: 14px; }
-        .header-row { display: flex; align-items: center; gap: 10px; }
-        .header-logo { width: ${receipt.logoSize || '40px'}; height: ${receipt.logoSize || '40px'}; object-fit: contain; border-radius: 50%; }
-        .header-info { flex: 1; }
-        .header h1 { font-size: 20px; font-weight: 900; letter-spacing: 0.5px; margin: 0; }
-        .header .tagline { font-size: 12px; color: #555; font-weight: 600; margin-top: 2px; }
-        .header .address { font-size: 11px; color: #666; margin-top: 4px; }
-        .header .contact { font-size: 11px; color: #1F617A; margin-top: 2px; font-weight: 600; }
+        .header { padding-bottom: 14px; border-bottom: 1px dashed #ccc; margin-bottom: 14px; text-align: center; }
+        .header-logo { max-width: 100%; max-height: 110px; width: auto; height: auto; object-fit: contain; display: block; margin: 0 auto; }
         .meta { font-size: 12px; border-bottom: 1px dashed #ccc; padding-bottom: 10px; margin-bottom: 14px; }
         .meta-row { display: flex; justify-content: flex-start; padding: 2px 0; }
         .meta-label { color: #666; font-weight: 600; margin-right: 4px; }
@@ -116,15 +111,7 @@ const SettingsPage = () => {
         .footer .powered { margin-top: 6px; font-size: 9px; color: #aaa; }
       </style></head><body>
         <div class="header">
-          <div class="header-row">
-            ${logoHtml}
-            <div class="header-info">
-              <h1>${receipt.businessName}</h1>
-              <div class="tagline">${receipt.tagline || ""}</div>
-              <div class="address">${receipt.address || ""}</div>
-              <div class="contact">${receipt.phone || ""}${receipt.email ? " | " + receipt.email : ""}</div>
-            </div>
-          </div>
+          ${logoHtml}
         </div>
         <div class="meta">
           <div class="meta-row"><span class="meta-label">Receipt</span><span class="meta-value">#REC-000123</span></div>
@@ -291,16 +278,17 @@ const SettingsPage = () => {
           className="mx-auto bg-background border border-border rounded-lg p-5 shadow-sm"
           style={{ maxWidth: receipt.paperWidth === "210mm" ? "400px" : "300px", fontFamily: "'Inter', sans-serif", fontSize: receipt.fontSize }}
         >
-          <div className="flex items-center gap-3 mb-2">
-            {receipt.showLogo && receipt.logoUrl && (
-              <img src={receipt.logoUrl} alt="Logo" style={{ height: receipt.logoSize, objectFit: "contain" }} className="rounded-full" />
-            )}
-            <div>
+          <div className="text-center mb-2">
+            {receipt.logoUrl ? (
+              <img
+                src={receipt.logoUrl}
+                alt={receipt.businessName}
+                style={{ maxHeight: "90px", maxWidth: "100%", objectFit: "contain" }}
+                className="mx-auto"
+              />
+            ) : (
               <p className="font-black text-base tracking-tight">{receipt.businessName}</p>
-              <p className="text-muted-foreground text-xs">{receipt.tagline}</p>
-              <p className="text-xs text-muted-foreground">{receipt.address}</p>
-              <p className="text-xs text-muted-foreground">{receipt.phone} | {receipt.email}</p>
-            </div>
+            )}
           </div>
           <div className="border-t border-dashed border-border my-3" />
           <p className="text-xs text-muted-foreground">Customer: John Doe</p>
