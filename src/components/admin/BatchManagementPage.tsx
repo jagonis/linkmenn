@@ -13,7 +13,7 @@ import {
 
 interface ProductBatch {
   id: string;
-  product_id: string;
+  medicine_id: string;
   batch_number: string | null;
   expiry_date: string;
   mfg_date: string | null;
@@ -38,7 +38,7 @@ const BatchManagementPage = () => {
   const [saving, setSaving] = useState(false);
 
   const [form, setForm] = useState({
-    product_id: "",
+    medicine_id: "",
     batch_number: "",
     expiry_date: "",
     mfg_date: "",
@@ -59,7 +59,7 @@ const BatchManagementPage = () => {
 
     setBatches((b || []).map((batch: any) => ({
       ...batch,
-      product_name: productMap[batch.product_id] || "Unknown",
+      product_name: productMap[batch.medicine_id] || "Unknown",
     })));
     setProducts(p || []);
     setLoading(false);
@@ -69,14 +69,14 @@ const BatchManagementPage = () => {
 
   const openAdd = () => {
     setEditingId(null);
-    setForm({ product_id: "", batch_number: "", expiry_date: "", mfg_date: "", purchase_price: 0, mrp: 0, quantity: 0 });
+    setForm({ medicine_id: "", batch_number: "", expiry_date: "", mfg_date: "", purchase_price: 0, mrp: 0, quantity: 0 });
     setDialogOpen(true);
   };
 
   const openEdit = (b: ProductBatch) => {
     setEditingId(b.id);
     setForm({
-      product_id: b.product_id,
+      medicine_id: b.medicine_id,
       batch_number: b.batch_number || "",
       expiry_date: b.expiry_date,
       mfg_date: b.mfg_date || "",
@@ -94,7 +94,7 @@ const BatchManagementPage = () => {
     }
     setSaving(true);
     const payload = {
-      product_id: form.product_id,
+      medicine_id: form.medicine_id,
       batch_number: form.batch_number || null,
       expiry_date: form.expiry_date,
       mfg_date: form.mfg_date || null,
@@ -276,7 +276,7 @@ const BatchManagementPage = () => {
           <div className="space-y-4 pt-2">
             <div>
               <label className="text-sm font-medium mb-1 block">Product *</label>
-              <select value={form.product_id} onChange={e => setForm({ ...form, product_id: e.target.value })} className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm">
+              <select value={form.medicine_id} onChange={e => setForm({ ...form, medicine_id: e.target.value })} className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm">
                 <option value="">Select product...</option>
                 {products.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
               </select>

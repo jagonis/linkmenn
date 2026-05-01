@@ -455,7 +455,7 @@ const StockPurchasePage = () => {
 
       for (const line of lines) {
         await supabase.from("medicine_batches").insert({
-          product_id: line.product_id, batch_number: line.batch_number,
+          medicine_id: line.product_id, batch_number: line.batch_number,
           mfg_date: line.mfg_date || null, expiry_date: line.expiry_date,
           purchase_price: line.purchase_price, mrp: line.selling_price, quantity: line.quantity,
         } as any);
