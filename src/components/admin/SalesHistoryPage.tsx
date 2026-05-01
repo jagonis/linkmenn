@@ -235,7 +235,8 @@ const SalesHistoryPage = () => {
         .items-header { display: flex; justify-content: space-between; font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.8px; color: #000; padding: 8px 0; border-bottom: 1px dashed #000; }
         .item-row { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid #333; font-size: 12px; }
         .item-name { flex: 1; font-weight: 800; color: #000; }
-        .item-qty { width: 45px; text-align: center; color: #000; font-weight: 800; }
+        .item-qty { width: 55px; text-align: center; color: #000; font-weight: 800; }
+        .item-unit-price { width: 100px; text-align: right; color: #000; font-weight: 700; font-size: 11px; }
         .item-price { width: 90px; text-align: right; font-weight: 900; color: #000; }
         .total-section { border-top: 1px dashed #000; padding: 12px 0; margin: 14px 0; display: flex; justify-content: space-between; align-items: center; }
         .total-label { font-size: 14px; font-weight: 900; }
