@@ -35,7 +35,6 @@ const App = () => (
               <Route path="/admin/login" element={<AdminLogin />} />
               <Route path="/admin" element={<AdminDashboard />} />
               <Route path="/admin/pos" element={<AdminDashboard />} />
-              <Route path="/admin/pos-inline" element={<AdminDashboard />} />
               <Route path="/admin/inventory" element={<AdminDashboard />} />
               <Route path="/admin/stock-purchase" element={<AdminDashboard />} />
               <Route path="/admin/stock-update" element={<AdminDashboard />} />
@@ -55,9 +54,6 @@ const App = () => (
               <Route path="/admin/day-book" element={<AdminDashboard />} />
               <Route path="/admin/balance-sheet" element={<AdminDashboard />} />
               <Route path="/admin/settings" element={<AdminDashboard />} />
-              <Route path="/admin/reports-hub" element={<AdminDashboard />} />
-              <Route path="/admin/audit" element={<AdminDashboard />} />
-              <Route path="/admin/grn" element={<AdminDashboard />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </BrowserRouter>

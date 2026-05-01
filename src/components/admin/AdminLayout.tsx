@@ -4,7 +4,7 @@ import {
   LayoutDashboard, Package, ShoppingBag, FileText, LogOut, Settings, X,
   Menu, ShoppingCart, Users, Eye, BarChart3, History, Pill,
   BookOpen, AlertTriangle, Layers, Truck, PackagePlus,
-  Wifi, WifiOff, Maximize, Minimize, ShieldCheck
+  Wifi, WifiOff, Maximize, Minimize
 } from "lucide-react";
 // Button not needed in layout
 import { useAuth } from "@/contexts/AuthContext";
@@ -13,17 +13,12 @@ import ThemeToggle from "@/components/ThemeToggle";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import AdminAIAssistant from "@/components/admin/AdminAIAssistant";
 import SyncStatusBadge from "@/components/admin/SyncStatusBadge";
-import FunctionBar from "@/components/admin/FunctionBar";
-import HelpDialog from "@/components/admin/HelpDialog";
-import MedicineSearchPalette from "@/components/admin/MedicineSearchPalette";
-import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 
 const navItems = [
   { label: "Dashboard", icon: LayoutDashboard, path: "/admin", shortcut: "1" },
   { label: "POS / Sales", icon: ShoppingCart, path: "/admin/pos", shortcut: "2" },
   { label: "Inventory", icon: Package, path: "/admin/inventory", shortcut: "3" },
   { label: "Stock Purchase", icon: PackagePlus, path: "/admin/stock-purchase", shortcut: "4" },
-  { label: "Goods Received (GRN)", icon: Truck, path: "/admin/grn", shortcut: "" },
   { label: "Batch Tracking", icon: Layers, path: "/admin/batches", shortcut: "5" },
   { label: "Product Preview", icon: Eye, path: "/admin/preview", shortcut: "" },
   { label: "Orders", icon: ShoppingBag, path: "/admin/orders", shortcut: "6" },
@@ -36,8 +31,6 @@ const navItems = [
   { label: "Customer Accounts", icon: Users, path: "/admin/credits", shortcut: "0" },
   { label: "Customer Analytics", icon: BarChart3, path: "/admin/analytics", shortcut: "" },
   { label: "Suppliers", icon: Truck, path: "/admin/suppliers", shortcut: "" },
-  { label: "Reports Hub", icon: FileText, path: "/admin/reports-hub", shortcut: "" },
-  { label: "Audit Trail", icon: ShieldCheck, path: "/admin/audit", shortcut: "" },
   { label: "Settings", icon: Settings, path: "/admin/settings", shortcut: "" },
 ];
 
@@ -50,34 +43,12 @@ interface AdminLayoutProps {
 
 const AdminLayout = ({ children, title, subtitle, actions }: AdminLayoutProps) => {
   const location = useLocation();
-  
   const { signOut } = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isOnline, setIsOnline] = useState(navigator.onLine);
   const [isFullscreen, setIsFullscreen] = useState(!!document.fullscreenElement);
-  const [helpOpen, setHelpOpen] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
   const currentPath = location.pathname;
-
-  const toggleFullscreen = () => {
-    if (document.fullscreenElement) document.exitFullscreen();
-    else document.documentElement.requestFullscreen();
-  };
-
-  // Tally-style global F-key & Alt-combo shortcuts
-  useKeyboardShortcuts({
-    F1: { type: "callback", fn: () => setHelpOpen(true) },
-    F2: { type: "navigate", path: "/admin" },
-    F3: { type: "callback", fn: () => setSearchOpen(true) },
-    F8: { type: "navigate", path: "/admin/pos" },
-    F9: { type: "navigate", path: "/admin/stock-purchase" },
-    F10: { type: "navigate", path: "/admin/accounting" },
-    F11: { type: "callback", fn: toggleFullscreen },
-    "Alt+R": { type: "navigate", path: "/admin/reports-hub" },
-    "Alt+S": { type: "navigate", path: "/admin/settings" },
-    Escape: { type: "callback", fn: () => { setHelpOpen(false); setSearchOpen(false); } },
-  });
 
   useEffect(() => {
     const goOnline = () => setIsOnline(true);
@@ -93,6 +64,13 @@ const AdminLayout = ({ children, title, subtitle, actions }: AdminLayoutProps) =
     };
   }, []);
 
+  const toggleFullscreen = () => {
+    if (document.fullscreenElement) {
+      document.exitFullscreen();
+    } else {
+      document.documentElement.requestFullscreen();
+    }
+  };
 
   return (
     <div className="h-screen flex bg-muted/30 overflow-hidden">
@@ -207,11 +185,8 @@ const AdminLayout = ({ children, title, subtitle, actions }: AdminLayoutProps) =
         <div className="flex-1 overflow-auto p-4 md:p-6">
           {children}
         </div>
-        <FunctionBar onSearch={() => setSearchOpen(true)} onHelp={() => setHelpOpen(true)} />
       </main>
       <AdminAIAssistant />
-      <HelpDialog open={helpOpen} onOpenChange={setHelpOpen} />
-      <MedicineSearchPalette open={searchOpen} onOpenChange={setSearchOpen} />
     </div>
   );
 };

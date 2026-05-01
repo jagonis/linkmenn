@@ -19,7 +19,6 @@ import OrdersPage from "@/components/admin/OrdersPage";
 import SalesReportPage from "@/components/admin/SalesReportPage";
 import SettingsPage from "@/components/admin/SettingsPage";
 import POSPage from "@/components/admin/POSPage";
-import POSInlinePage from "@/components/admin/POSInlinePage";
 import CustomerCreditsPage from "@/components/admin/CustomerCreditsPage";
 import ProductPreviewPage from "@/components/admin/ProductPreviewPage";
 import CustomerAnalyticsPage from "@/components/admin/CustomerAnalyticsPage";
@@ -33,9 +32,6 @@ import StockPurchasePage from "@/components/admin/StockPurchasePage";
 // StockUpdatePage and PurchaseHistoryPage removed - consolidated
 import DayBookPage from "@/components/admin/DayBookPage";
 import ExpensePage from "@/components/admin/ExpensePage";
-import ReportsHubPage from "@/components/admin/ReportsHubPage";
-import AuditLogPage from "@/components/admin/AuditLogPage";
-import GRNEntryPage from "@/components/admin/GRNEntryPage";
 
 const DashboardOverview = () => {
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
@@ -305,9 +301,7 @@ const AdminDashboard = () => {
   if (!isAdmin) return null;
 
   const getPageContent = () => {
-    if (path === "/admin/pos") return <POSInlinePage />;
-    if (path === "/admin/pos-classic") return <POSPage />;
-    if (path === "/admin/pos-inline") return <POSInlinePage />;
+    if (path === "/admin/pos") return <POSPage />;
     if (path === "/admin/inventory") return <InventoryPage />;
     if (path === "/admin/stock-purchase") return <StockPurchasePage />;
     if (path === "/admin/batches") return <BatchManagementPage />;
@@ -324,9 +318,6 @@ const AdminDashboard = () => {
     if (path === "/admin/day-book") return <DayBookPage />;
     if (path === "/admin/expenses") return <ExpensePage />;
     if (path === "/admin/settings") return <SettingsPage />;
-    if (path === "/admin/reports-hub") return <ReportsHubPage />;
-    if (path === "/admin/audit") return <AuditLogPage />;
-    if (path === "/admin/grn") return <GRNEntryPage />;
     return <DashboardOverview />;
   };
 
@@ -348,9 +339,6 @@ const AdminDashboard = () => {
     if (path === "/admin/day-book") return "Day Book";
     if (path === "/admin/expenses") return "Expenses";
     if (path === "/admin/settings") return "Settings";
-    if (path === "/admin/reports-hub") return "Financial Reports";
-    if (path === "/admin/audit") return "Audit Trail";
-    if (path === "/admin/grn") return "Goods Received Note";
     return "Dashboard";
   };
 
