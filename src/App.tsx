@@ -55,6 +55,8 @@ const App = () => (
               <Route path="/admin/balance-sheet" element={<AdminDashboard />} />
               <Route path="/admin/settings" element={<AdminDashboard />} />
               <Route path="/admin/whatsapp-templates" element={<AdminDashboard />} />
+              <Route path="/admin/pnl" element={<AdminDashboard />} />
+              <Route path="/admin/day-closure" element={<AdminDashboard />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </BrowserRouter>

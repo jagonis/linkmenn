@@ -33,6 +33,8 @@ import StockPurchasePage from "@/components/admin/StockPurchasePage";
 // StockUpdatePage and PurchaseHistoryPage removed - consolidated
 import DayBookPage from "@/components/admin/DayBookPage";
 import ExpensePage from "@/components/admin/ExpensePage";
+import ProfitAndLossPage from "@/components/admin/ProfitAndLossPage";
+import DayClosurePage from "@/components/admin/DayClosurePage";
 
 const DashboardOverview = () => {
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
@@ -318,6 +320,8 @@ const AdminDashboard = () => {
     if (path === "/admin/suppliers") return <SupplierManagementPage />;
     if (path === "/admin/day-book") return <DayBookPage />;
     if (path === "/admin/expenses") return <ExpensePage />;
+    if (path === "/admin/pnl") return <ProfitAndLossPage />;
+    if (path === "/admin/day-closure") return <DayClosurePage />;
     if (path === "/admin/settings") return <SettingsPage />;
     if (path === "/admin/whatsapp-templates") return <WhatsAppTemplatesPage />;
     return <DashboardOverview />;
@@ -340,6 +344,8 @@ const AdminDashboard = () => {
     if (path === "/admin/suppliers") return "Supplier Management";
     if (path === "/admin/day-book") return "Day Book";
     if (path === "/admin/expenses") return "Expenses";
+    if (path === "/admin/pnl") return "Profit & Loss Statement";
+    if (path === "/admin/day-closure") return "Day Closure & Reconciliation";
     if (path === "/admin/settings") return "Settings";
     if (path === "/admin/whatsapp-templates") return "WhatsApp Templates";
     return "Dashboard";
