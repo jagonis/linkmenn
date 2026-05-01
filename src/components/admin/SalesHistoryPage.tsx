@@ -151,8 +151,43 @@ const SalesHistoryPage = () => {
       .select("*")
       .eq("order_id", sale.id);
 
+    // Compute opening/closing balance from credit_transactions ledger
+    let openingBalance: number | null = null;
+    let closingBalance: number | null = null;
+    try {
+      const { data: credit } = await supabase
+        .from("customer_credits")
+        .select("id")
+        .eq("customer_phone", sale.phone)
+        .maybeSingle();
+      if (credit) {
+        const { data: txns } = await supabase
+          .from("credit_transactions")
+          .select("type, amount, order_id, created_at")
+          .eq("customer_credit_id", (credit as any).id)
+          .order("created_at", { ascending: true });
+        if (txns && txns.length) {
+          let running = 0;
+          for (const t of txns as any[]) {
+            if (t.order_id === sale.id) {
+              if (openingBalance === null) openingBalance = running;
+            }
+            running += t.type === "purchase" ? Number(t.amount) : -Number(t.amount);
+            if (t.order_id === sale.id) {
+              closingBalance = running;
+            }
+          }
+        }
+      }
+    } catch (e) {
+      console.warn("Could not load balance history", e);
+    }
+
     const saleDate = new Date(sale.created_at);
     const payLabel = sale.payment_method === "cash" ? "💵 Cash" : sale.payment_method === "mobile_money" ? "📱 Mobile Money" : "📝 Credit";
+    const balanceSection = (openingBalance !== null && closingBalance !== null) ? `
+          <div class="meta-row"><span class="meta-label">Opening Balance</span><span class="meta-value">UGX ${openingBalance.toLocaleString()}</span></div>
+          <div class="meta-row"><span class="meta-label">Closing Balance</span><span class="meta-value" style="color:${closingBalance > 0 ? '#b91c1c' : '#15803d'}">UGX ${closingBalance.toLocaleString()}</span></div>` : "";
 
     const rxSection = orderRx && orderRx.length > 0 ? `
       <div style="background:#ecfdf5;border:2px solid #10b981;border-radius:8px;padding:10px 12px;margin:14px 0;">
