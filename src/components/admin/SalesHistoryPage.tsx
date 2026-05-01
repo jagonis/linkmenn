@@ -342,6 +342,36 @@ const SalesHistoryPage = () => {
           }
         }
       }
+      // Reverse customer_credits aggregates BEFORE deleting the credit transactions
+      // so totals (total_spent, total_paid, credit_balance, total_purchases) don't keep counting deleted sales.
+      const { data: saleTxns } = await supabase
+        .from("credit_transactions")
+        .select("customer_credit_id, type, amount")
+        .eq("order_id", sale.id);
+      const txnsByCustomer: Record<string, { purchase: number; payment: number }> = {};
+      (saleTxns || []).forEach((t: any) => {
+        const cid = t.customer_credit_id as string;
+        if (!cid) return;
+        if (!txnsByCustomer[cid]) txnsByCustomer[cid] = { purchase: 0, payment: 0 };
+        const amt = Number(t.amount) || 0;
+        if (t.type === "purchase") txnsByCustomer[cid].purchase += amt;
+        else if (t.type === "payment") txnsByCustomer[cid].payment += amt;
+      });
+      for (const [cid, sums] of Object.entries(txnsByCustomer)) {
+        const { data: cc } = await supabase
+          .from("customer_credits")
+          .select("total_spent, total_paid, credit_balance, total_purchases")
+          .eq("id", cid)
+          .maybeSingle();
+        if (cc) {
+          await supabase.from("customer_credits").update({
+            total_spent: Math.max(0, Number((cc as any).total_spent || 0) - sums.purchase),
+            total_paid: Math.max(0, Number((cc as any).total_paid || 0) - sums.payment),
+            credit_balance: Math.max(0, Number((cc as any).credit_balance || 0) - (sums.purchase - sums.payment)),
+            total_purchases: Math.max(0, Number((cc as any).total_purchases || 0) - 1),
+          } as any).eq("id", cid);
+        }
+      }
       // Delete related records
       await supabase.from("order_prescriptions").delete().eq("order_id", sale.id);
       await supabase.from("order_items").delete().eq("order_id", sale.id);
