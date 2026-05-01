@@ -34,13 +34,18 @@ export const AVAILABLE_VARIABLES: { key: string; label: string; example: string 
 
 const fmtNum = (n: number) => Math.round(n).toLocaleString();
 
+import { POWERED_BY_LINE } from "./branding";
+
 export function renderTemplate(body: string, vars: TemplateVariables): string {
-  return body.replace(/\{\{\s*([a-zA-Z_]+)\s*\}\}/g, (_, key) => {
+  const rendered = body.replace(/\{\{\s*([a-zA-Z_]+)\s*\}\}/g, (_, key) => {
     const v = vars[key];
     if (v === undefined || v === null || v === "") return `[${key}]`;
     if (typeof v === "number") return fmtNum(v);
     return String(v);
   });
+  // Always append branding footer to outbound messages
+  if (rendered.includes(POWERED_BY_LINE)) return rendered;
+  return `${rendered.trimEnd()}\n\n— ${POWERED_BY_LINE}`;
 }
 
 export function defaultDueDate(daysFromNow = 7): string {

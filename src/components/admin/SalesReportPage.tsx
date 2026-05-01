@@ -70,12 +70,14 @@ const SalesReportPage = () => {
       supabase
         .from("orders")
         .select("*, order_items(quantity, unit_price, product_id)")
+        .neq("status", "cancelled")
         .gte("created_at", dateFrom + "T00:00:00")
         .lte("created_at", dateTo + "T23:59:59")
         .order("created_at", { ascending: false }),
       supabase
         .from("orders")
         .select("*, order_items(quantity, unit_price, product_id)")
+        .neq("status", "cancelled")
         .gte("created_at", prevFrom.toISOString().split("T")[0] + "T00:00:00")
         .lt("created_at", dateFrom + "T00:00:00")
         .order("created_at", { ascending: false }),

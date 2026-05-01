@@ -188,6 +188,11 @@ const AdminLayout = ({ children, title, subtitle, actions }: AdminLayoutProps) =
         <div className="flex-1 overflow-auto p-4 md:p-6">
           {children}
         </div>
+        <footer className="border-t border-border bg-background px-4 md:px-6 py-2 text-center text-[11px] text-muted-foreground shrink-0">
+          System Powered by <span className="font-semibold text-foreground">TennaHub Technologies Limited</span>
+          {" · "}
+          <a href="tel:+256745368426" className="hover:text-primary transition-colors">+256 745 368 426</a>
+        </footer>
       </main>
       <AdminAIAssistant />
     </div>

@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { useNavigate } from "react-router-dom";
+import { usePersistentState } from "@/lib/page-state";
 
 interface SaleRecord {
   id: string;
@@ -36,13 +37,13 @@ const SalesHistoryPage = () => {
   const [sales, setSales] = useState<SaleRecord[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState("");
-  const [dateFrom, setDateFrom] = useState(() => {
+  const [search, setSearch] = usePersistentState("saleshistory.search", "");
+  const [dateFrom, setDateFrom] = usePersistentState("saleshistory.dateFrom", () => {
     const d = new Date(); d.setDate(d.getDate() - 30);
     return d.toISOString().split("T")[0];
   });
-  const [dateTo, setDateTo] = useState(() => new Date().toISOString().split("T")[0]);
-  const [filterPayment, setFilterPayment] = useState("");
+  const [dateTo, setDateTo] = usePersistentState("saleshistory.dateTo", () => new Date().toISOString().split("T")[0]);
+  const [filterPayment, setFilterPayment] = usePersistentState("saleshistory.filterPayment", "");
   const [selectedSale, setSelectedSale] = useState<SaleRecord | null>(null);
 
   const fetchSales = async () => {
@@ -129,7 +130,7 @@ const SalesHistoryPage = () => {
           </div>`).join("")}
         </div>
       `).join("")}
-      <div class="footer">Generated ${new Date().toLocaleString()} — Maridallah Pharmacy LTD</div>
+      <div class="footer">Generated ${new Date().toLocaleString()} — Maridallah Pharmacy LTD<br/><span style="font-weight:700;color:#666;">System Powered by TennaHub Technologies Limited · +256 745 368 426</span></div>
     </body></html>`);
     win.document.close();
     win.print();
@@ -230,7 +231,7 @@ const SalesHistoryPage = () => {
 
     const customerPhone = sale.phone.replace(/[^0-9]/g, "");
     const whatsappMsg = encodeURIComponent(
-      `Hi ${sale.customer_name}, here's your receipt from ${settings.businessName}:\n\nOrder: #${sale.id.slice(0, 8)}\nDate: ${saleDate.toLocaleString()}\n\nItems:\n${sale.order_items.map(item => `• ${getProductName(item.product_id)} ×${item.quantity} — UGX ${(item.unit_price * item.quantity).toLocaleString()}`).join("\n")}\n\nTotal: UGX ${sale.total.toLocaleString()}\nPayment: ${payLabel}\n\n${settings.footerNote}`
+      `Hi ${sale.customer_name}, here's your receipt from ${settings.businessName}:\n\nOrder: #${sale.id.slice(0, 8)}\nDate: ${saleDate.toLocaleString()}\n\nItems:\n${sale.order_items.map(item => `• ${getProductName(item.product_id)} ×${item.quantity} — UGX ${(item.unit_price * item.quantity).toLocaleString()}`).join("\n")}\n\nTotal: UGX ${sale.total.toLocaleString()}\nPayment: ${payLabel}\n\n${settings.footerNote}\n\n— System Powered by TennaHub Technologies Limited · +256745368426`
     );
     const whatsappUrl = `https://wa.me/${customerPhone}?text=${whatsappMsg}`;
     const qrData = encodeURIComponent(whatsappUrl);
@@ -340,6 +341,36 @@ const SalesHistoryPage = () => {
           if (prod) {
             await supabase.from("medicines").update({ stock: (prod as any).stock + item.quantity } as any).eq("id", item.product_id);
           }
+        }
+      }
+      // Reverse customer_credits aggregates BEFORE deleting the credit transactions
+      // so totals (total_spent, total_paid, credit_balance, total_purchases) don't keep counting deleted sales.
+      const { data: saleTxns } = await supabase
+        .from("credit_transactions")
+        .select("customer_credit_id, type, amount")
+        .eq("order_id", sale.id);
+      const txnsByCustomer: Record<string, { purchase: number; payment: number }> = {};
+      (saleTxns || []).forEach((t: any) => {
+        const cid = t.customer_credit_id as string;
+        if (!cid) return;
+        if (!txnsByCustomer[cid]) txnsByCustomer[cid] = { purchase: 0, payment: 0 };
+        const amt = Number(t.amount) || 0;
+        if (t.type === "purchase") txnsByCustomer[cid].purchase += amt;
+        else if (t.type === "payment") txnsByCustomer[cid].payment += amt;
+      });
+      for (const [cid, sums] of Object.entries(txnsByCustomer)) {
+        const { data: cc } = await supabase
+          .from("customer_credits")
+          .select("total_spent, total_paid, credit_balance, total_purchases")
+          .eq("id", cid)
+          .maybeSingle();
+        if (cc) {
+          await supabase.from("customer_credits").update({
+            total_spent: Math.max(0, Number((cc as any).total_spent || 0) - sums.purchase),
+            total_paid: Math.max(0, Number((cc as any).total_paid || 0) - sums.payment),
+            credit_balance: Math.max(0, Number((cc as any).credit_balance || 0) - (sums.purchase - sums.payment)),
+            total_purchases: Math.max(0, Number((cc as any).total_purchases || 0) - 1),
+          } as any).eq("id", cid);
         }
       }
       // Delete related records
