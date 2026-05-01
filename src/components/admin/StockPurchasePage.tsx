@@ -280,9 +280,26 @@ const StockPurchasePage = () => {
         </table>
       </div>` : `<div style="padding:12px;text-align:center;color:#999;font-size:11px;font-style:italic;">No item details available for this purchase.</div>`;
 
+    const useWide = purchasedItems.length > 4;
+    const effectivePaper = useWide ? "210mm" : settings.paperWidth;
+
+    const invoiceMetaHtml = invoice ? `
+      <div style="margin-bottom:12px;padding:10px;border:1px solid #e5e7eb;border-radius:6px;background:#fafafa;">
+        <p style="font-weight:800;font-size:11px;margin-bottom:6px;text-transform:uppercase;letter-spacing:0.5px;color:#1F617A;">Invoice Details</p>
+        <div style="font-size:11px;display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;">
+          <div><span style="color:#666;">Invoice #:</span> <strong>${(invoice as any).invoice_number || invoiceNum || "N/A"}</strong></div>
+          <div><span style="color:#666;">Status:</span> <strong>${((invoice as any).status || "").toUpperCase()}</strong></div>
+          <div><span style="color:#666;">Invoice Date:</span> <strong>${(invoice as any).invoice_date ? format(new Date((invoice as any).invoice_date), "dd MMM yyyy") : "—"}</strong></div>
+          <div><span style="color:#666;">Due Date:</span> <strong>${(invoice as any).due_date ? format(new Date((invoice as any).due_date), "dd MMM yyyy") : "Not set"}</strong></div>
+          <div><span style="color:#666;">Total:</span> <strong>UGX ${Number((invoice as any).total_amount || 0).toLocaleString()}</strong></div>
+          <div><span style="color:#666;">Paid:</span> <strong>UGX ${Number((invoice as any).amount_paid || 0).toLocaleString()}</strong></div>
+          <div><span style="color:#666;">Due:</span> <strong style="color:#b91c1c;">UGX ${Number((invoice as any).amount_due || 0).toLocaleString()}</strong></div>
+        </div>
+      </div>` : "";
+
     const receiptHtml = `<html><head><title>Purchase Receipt</title>
       <style>
-        @page { size: ${settings.paperWidth} auto; margin: 4mm; }
+        @page { size: ${effectivePaper} auto; margin: 8mm; }
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body { font-family: 'Inter', Arial, sans-serif; font-size: ${settings.fontSize}; padding: 14px; color: #0a0a0a; line-height: 1.6; }
         .header { padding-bottom: 12px; border-bottom: 1px dashed #ccc; margin-bottom: 12px; }
@@ -312,8 +329,8 @@ const StockPurchasePage = () => {
           <div class="meta-row"><span class="meta-label">Supplier</span><span class="meta-value">${purchase.party_name || "N/A"}</span></div>
           <div class="meta-row"><span class="meta-label">Invoice #</span><span class="meta-value">${invoiceNum}</span></div>
           <div class="meta-row"><span class="meta-label">Date</span><span class="meta-value">${format(new Date(purchase.voucher_date), "dd MMM yyyy")}</span></div>
-          ${invoice ? `<div class="meta-row"><span class="meta-label">Payment</span><span class="meta-value">${(invoice as any).status?.toUpperCase()}</span></div>` : ""}
         </div>
+        ${invoiceMetaHtml}
         ${itemsTableHtml}
         <div class="total">
           <div class="total-row"><span class="total-label">TOTAL AMOUNT</span><span class="total-value">UGX ${totalAmt.toLocaleString()}</span></div>
@@ -321,13 +338,14 @@ const StockPurchasePage = () => {
         </div>
         <div class="footer">
           <p>Printed on ${new Date().toLocaleDateString("en-UG", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}</p>
-          <p style="margin-top:4px;">Powered by TennaHub Technologies Limited</p>
+          <p style="margin-top:4px;font-weight:700;color:#1F617A;">System Powered by TennaHub Technologies Limited · +256745368426</p>
         </div>
         <div class="no-print" style="text-align:center;margin-top:16px;">
           <button onclick="window.print()" style="background:#1F617A;color:white;border:none;padding:10px 24px;border-radius:8px;font-weight:700;cursor:pointer;">🖨️ Print</button>
         </div>
       </body></html>`;
-    const win = window.open("", "_blank", "width=420,height=600");
+    const winWidth = useWide ? 820 : 480;
+    const win = window.open("", "_blank", `width=${winWidth},height=720`);
     if (win) { win.document.write(receiptHtml); win.document.close(); setTimeout(() => win.print(), 500); }
   };
 
