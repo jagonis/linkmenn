@@ -1797,7 +1797,7 @@ const POSPage = () => {
                     <Input
                       type="number"
                       value={manualClosingBalance}
-                      onChange={(e) => setManualClosingBalance(e.target.value)}
+                      onChange={(e) => { setClosingEdited(true); setManualClosingBalance(e.target.value); }}
                       placeholder="e.g. 2000"
                       className="h-9 text-sm bg-background"
                     />
