@@ -129,23 +129,75 @@ const CustomerCreditsPage = () => {
     setTxLoading(true);
     setDetailOpen(true);
 
-    const { data } = await supabase
-      .from("credit_transactions")
-      .select("*")
-      .eq("customer_credit_id", customer.id)
-      .order("created_at", { ascending: false })
-      .limit(50);
-    setTransactions((data as CreditTransaction[]) || []);
+    // Pull ledger entries AND all orders for this phone, then merge so the full
+    // sales history is always visible even if ledger entries were lost during edits.
+    const [{ data: ledger }, { data: orders }] = await Promise.all([
+      supabase
+        .from("credit_transactions")
+        .select("*")
+        .eq("customer_credit_id", customer.id)
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("orders")
+        .select("id, total, payment_method, notes, created_at, status")
+        .eq("phone", customer.customer_phone)
+        .order("created_at", { ascending: false }),
+    ]);
+
+    const ledgerRows = (ledger as CreditTransaction[]) || [];
+    const ledgerOrderIds = new Set(ledgerRows.filter((t) => t.order_id).map((t) => t.order_id));
+
+    // Synthesize purchase rows for orders that have no matching ledger entry.
+    const synthesized: CreditTransaction[] = ((orders as any[]) || [])
+      .filter((o) => !ledgerOrderIds.has(o.id))
+      .map((o) => ({
+        id: `order-${o.id}`,
+        type: "purchase",
+        amount: Number(o.total) || 0,
+        description: `Sale #${o.id.slice(0, 8)} (${o.payment_method}) — ledger entry missing`,
+        order_id: o.id,
+        created_at: o.created_at,
+        customer_credit_id: customer.id,
+      }));
+
+    const merged = [...ledgerRows, ...synthesized].sort(
+      (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+    );
+    setTransactions(merged);
     setTxLoading(false);
   };
 
   const openWhatsApp = (customer: CustomerCredit) => {
-    const phone = customer.customer_phone.replace(/[^0-9]/g, "");
-    const msg = encodeURIComponent(
-      `Hi ${customer.customer_name}, your current balance at Maridallah Pharmaceutical is UGX ${customer.credit_balance.toLocaleString()}. Thank you!`
-    );
+    const phone = (customer.customer_phone || "").replace(/[^0-9]/g, "");
+    const balance = customer.credit_balance || 0;
+    const spent = customer.total_spent || 0;
+    const paid = customer.total_paid || 0;
+    const today = new Date().toLocaleDateString("en-UG", { day: "numeric", month: "long", year: "numeric" });
+
+    const lines = [
+      `Hello ${customer.customer_name},`,
+      ``,
+      `This is a friendly statement from *Maridallah Pharmacy LTD*.`,
+      ``,
+      `📅 Date: ${today}`,
+      `📊 *Account Summary*`,
+      `• Total Purchases: UGX ${spent.toLocaleString()}`,
+      `• Total Paid: UGX ${paid.toLocaleString()}`,
+      `• Outstanding Balance: *UGX ${balance.toLocaleString()}*`,
+      ``,
+      balance > 0
+        ? `Kindly arrange to clear the outstanding balance of *UGX ${balance.toLocaleString()}* at your earliest convenience.`
+        : `Your account is fully settled. Thank you for your continued trust!`,
+      ``,
+      `For any clarification on transactions, please reply to this message or call us on +256 700 000000.`,
+      ``,
+      `Thank you,`,
+      `Maridallah Pharmacy LTD`,
+    ];
+    const msg = encodeURIComponent(lines.join("\n"));
     window.open(`https://wa.me/${phone}?text=${msg}`, "_blank");
   };
+
 
   return (
     <div className="space-y-4">
