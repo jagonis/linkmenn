@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { useNavigate } from "react-router-dom";
+import { usePersistentState } from "@/lib/page-state";
 
 interface SaleRecord {
   id: string;
@@ -36,13 +37,13 @@ const SalesHistoryPage = () => {
   const [sales, setSales] = useState<SaleRecord[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState("");
-  const [dateFrom, setDateFrom] = useState(() => {
+  const [search, setSearch] = usePersistentState("saleshistory.search", "");
+  const [dateFrom, setDateFrom] = usePersistentState("saleshistory.dateFrom", () => {
     const d = new Date(); d.setDate(d.getDate() - 30);
     return d.toISOString().split("T")[0];
   });
-  const [dateTo, setDateTo] = useState(() => new Date().toISOString().split("T")[0]);
-  const [filterPayment, setFilterPayment] = useState("");
+  const [dateTo, setDateTo] = usePersistentState("saleshistory.dateTo", () => new Date().toISOString().split("T")[0]);
+  const [filterPayment, setFilterPayment] = usePersistentState("saleshistory.filterPayment", "");
   const [selectedSale, setSelectedSale] = useState<SaleRecord | null>(null);
 
   const fetchSales = async () => {
