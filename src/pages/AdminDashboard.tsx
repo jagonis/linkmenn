@@ -319,6 +319,7 @@ const AdminDashboard = () => {
     if (path === "/admin/day-book") return <DayBookPage />;
     if (path === "/admin/expenses") return <ExpensePage />;
     if (path === "/admin/settings") return <SettingsPage />;
+    if (path === "/admin/whatsapp-templates") return <WhatsAppTemplatesPage />;
     return <DashboardOverview />;
   };
 
