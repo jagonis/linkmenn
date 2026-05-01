@@ -952,8 +952,9 @@ const POSPage = () => {
 
       toast.success(`Order #${order.id.slice(0, 8)} created!${isBackdated ? " (Backdated)" : ""}`);
       const cartSnapshot = [...cart] as CartItem[];
-      printReceipt(order.id, customer.name, cartSnapshot, total, customer.payment_method, creditToApply, amountDue, selectedCreditBalance, lastPaymentInfo, prescriptionRules);
-      lastReceiptRef.current = () => printReceipt(order.id, customer.name, cartSnapshot, total, customer.payment_method, creditToApply, amountDue, selectedCreditBalance, lastPaymentInfo, prescriptionRules);
+      const openingForReceipt = manualOpeningBalance.trim() !== "" ? Number(manualOpeningBalance) : selectedCreditBalance;
+      printReceipt(order.id, customer.name, cartSnapshot, total, customer.payment_method, creditToApply, amountDue, openingForReceipt, lastPaymentInfo, prescriptionRules);
+      lastReceiptRef.current = () => printReceipt(order.id, customer.name, cartSnapshot, total, customer.payment_method, creditToApply, amountDue, openingForReceipt, lastPaymentInfo, prescriptionRules);
 
       setCart([]);
       setCheckoutOpen(false);
@@ -962,6 +963,8 @@ const POSPage = () => {
       setLastPaymentInfo(null);
       setCustomerSearch("");
       setApplyCreditAmount("");
+      setManualOpeningBalance("");
+      setManualClosingBalance("");
       setCustomerType("retail");
       setSelectedPrescriptions({});
       setDoctorLicense("");
