@@ -909,7 +909,10 @@ const StockPurchasePage = () => {
                               </div>
                             )}
                             <div className="flex justify-end">
-                              <Button size="sm" variant="outline" className="gap-1.5" onClick={() => printPurchaseReceipt(purchase)}>
+                              <Button size="sm" variant="outline" className="gap-1.5" onClick={async () => {
+                                const its = await loadPurchaseItems(purchase.id);
+                                printPurchaseReceipt(purchase, its);
+                              }}>
                                 <Printer className="h-3.5 w-3.5" /> Reprint Receipt
                               </Button>
                             </div>
