@@ -49,8 +49,8 @@ const TARGET_CONFIG: Record<ImportTarget, {
   },
   stock_purchase: {
     label: "Stock Purchase List",
-    requiredColumns: ["product_id", "product_name", "batch_number", "expiry_date", "quantity", "unit", "net_rate", "rate", "amount"],
-    optionalColumns: [],
+    requiredColumns: ["batch_number", "expiry_date", "quantity", "net_rate"],
+    optionalColumns: ["product_id", "product_name", "unit", "rate", "amount"],
     sampleRow: { product_id: "uuid-here", product_name: "Aspirin", batch_number: "B123", expiry_date: "2026-12-31", quantity: "10", unit: "Pack", net_rate: "5000", rate: "7500", amount: "50000" },
   },
 };
