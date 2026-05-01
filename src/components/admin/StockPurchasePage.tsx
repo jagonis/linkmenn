@@ -480,27 +480,41 @@ const StockPurchasePage = () => {
     }
   };
 
+  const simplifyString = (str: string) => {
+    return str.toLowerCase().replace(/[^a-z0-9]/g, "").trim();
+  };
+
   const normalizeDate = (dateStr: string) => {
     if (!dateStr) return "";
     const clean = dateStr.trim();
     // Handle DD/MM/YYYY or DD-MM-YYYY
-    const dmyMatch = clean.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+    const dmyMatch = clean.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
     if (dmyMatch) {
       const [_, d, m, y] = dmyMatch;
-      return `${y}-${m.padStart(2, "0")}-${d.padStart(2, "0")}`;
+      const year = y.length === 2 ? `20${y}` : y;
+      return `${year}-${m.padStart(2, "0")}-${d.padStart(2, "0")}`;
     }
-    // Handle YYYY-MM-DD (already correct)
+    // Handle YYYY-MM-DD
     if (/^\d{4}-\d{2}-\d{2}$/.test(clean)) return clean;
+    // Handle M/D/YYYY (American style fallback)
+    const mdyMatch = clean.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+    if (mdyMatch && Number(mdyMatch[1]) <= 12 && Number(mdyMatch[2]) > 12) {
+       const [_, m, d, y] = mdyMatch;
+       return `${y}-${m.padStart(2, "0")}-${d.padStart(2, "0")}`;
+    }
     return clean;
   };
 
   const handleImportData = (data: any[]) => {
     const newLines: LineItem[] = data.map(record => {
-      // Find product by ID or Name
-      const prod = products.find(p => 
-        (record.product_id && p.id === record.product_id) || 
-        (record.product_name && p.name.toLowerCase() === record.product_name.toLowerCase())
-      );
+      // Fuzzy match product by ID or Name
+      const simplifiedImportName = record.product_name ? simplifyString(record.product_name) : "";
+      
+      const prod = products.find(p => {
+        if (record.product_id && p.id === record.product_id) return true;
+        if (simplifiedImportName && simplifyString(p.name) === simplifiedImportName) return true;
+        return false;
+      });
 
       const qty = Number(record.quantity) || 0;
       const amt = Number(record.amount) || 0;
