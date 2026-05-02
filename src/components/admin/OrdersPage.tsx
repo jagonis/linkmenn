@@ -24,6 +24,7 @@ interface Order {
   payment_phone: string | null;
   notes: string | null;
   created_at: string;
+  source: string | null;
   order_items: { quantity: number; unit_price: number; product_id: string; products?: { name: string; unit?: string } }[];
 }
 
@@ -84,12 +85,12 @@ const OrdersPage = () => {
   };
 
   const filtered = orders.filter((o) => {
-    const isPOS = (o as any).source === "pos";
+    const isPOS = o.source === "pos";
     const matchSearch = (o.customer_name || "").toLowerCase().includes(search.toLowerCase()) ||
       o.id.toLowerCase().includes(search.toLowerCase()) ||
       (o.phone || "").includes(search);
     const matchStatus = !filterStatus || o.status === filterStatus;
-    return matchSearch && matchStatus && !isPOS;
+    return matchSearch && matchStatus;
   });
 
   const openDetail = (o: Order) => {
@@ -282,7 +283,7 @@ const OrdersPage = () => {
             className={`bg-card rounded-xl border border-border p-4 cursor-pointer transition-colors ${filterStatus === s ? "ring-2 ring-primary" : ""}`}
           >
             <p className="text-sm text-muted-foreground capitalize">{s}</p>
-            <p className="text-2xl font-bold">{orders.filter(o => o.status === s && (o as any).source !== "pos").length}</p>
+            <p className="text-2xl font-bold">{orders.filter(o => o.status === s).length}</p>
           </div>
         ))}
       </div>
@@ -316,7 +317,10 @@ const OrdersPage = () => {
                 <p className="text-xs text-muted-foreground">{o.phone} · {o.district}</p>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-xs text-muted-foreground">{o.order_items.reduce((a, i) => a + i.quantity, 0)} items · {o.payment_method === "mobile_money" ? "MoMo" : o.payment_method === "credit" ? "Credit" : "COD"}</span>
+                <span className="text-xs text-muted-foreground">
+                  {o.order_items.reduce((a, i) => a + i.quantity, 0)} items · {o.payment_method === "mobile_money" ? "MoMo" : o.payment_method === "credit" ? "Credit" : "COD"}
+                  {o.source === "pos" && " · POS"}
+                </span>
                 <span className="text-sm font-bold text-primary">UGX {o.total.toLocaleString()}</span>
               </div>
               <p className="text-[10px] text-muted-foreground">{new Date(o.created_at).toLocaleDateString("en-UG", { day: "numeric", month: "short", year: "numeric" })}</p>
