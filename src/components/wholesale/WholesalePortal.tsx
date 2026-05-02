@@ -536,12 +536,26 @@ const WholesalePortal = () => {
                 <thead className="bg-muted/30"><tr><th className="px-6 py-4">Order ID</th><th className="px-6 py-4">Date</th><th className="px-6 py-4">Total</th><th className="px-6 py-4">Status</th><th className="px-6 py-4 text-right">Action</th></tr></thead>
                 <tbody className="divide-y divide-border">
                   {orders.length === 0 ? <tr><td colSpan={5} className="px-6 py-12 text-center text-muted-foreground">No orders yet</td></tr> : orders.map(o => (
-                    <tr key={o.id} className="hover:bg-muted/10">
-                      <td className="px-6 py-4 font-mono text-xs">#{o.id.slice(0, 8)}</td>
+                    <tr key={o.id} className="hover:bg-muted/10 group">
+                      <td className="px-6 py-4">
+                        <div className="font-mono text-xs">#{o.id.slice(0, 8)}</div>
+                        <div className="text-[10px] text-muted-foreground">{new Date(o.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
+                      </td>
                       <td className="px-6 py-4 text-xs text-muted-foreground">{new Date(o.created_at).toLocaleDateString()}</td>
-                      <td className="px-6 py-4 font-bold">UGX {o.total.toLocaleString()}</td>
+                      <td className="px-6 py-4">
+                        <div className="font-bold">UGX {o.total.toLocaleString()}</div>
+                        {(() => {
+                          const balMatch = o.notes?.match(/\[Opening Bal: ([\d.-]+)\]/);
+                          if (balMatch) {
+                            const open = Number(balMatch[1]);
+                            const close = open + (o.payment_method === 'credit' ? o.total : 0);
+                            return <div className="text-[9px] text-primary font-medium mt-0.5">Bal: {open.toLocaleString()} → {close.toLocaleString()}</div>;
+                          }
+                          return null;
+                        })()}
+                      </td>
                       <td className="px-6 py-4">{getStatusBadge(o.status)}</td>
-                      <td className="px-6 py-4 text-right"><Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs" onClick={() => setSelectedReceipt(o)}><Receipt className="h-3.5 w-3.5" /> Receipt</Button></td>
+                      <td className="px-6 py-4 text-right"><Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs rounded-lg" onClick={() => setSelectedReceipt(o)}><Receipt className="h-3.5 w-3.5" /> Receipt</Button></td>
                     </tr>
                   ))}
                 </tbody>
@@ -640,26 +654,69 @@ const WholesalePortal = () => {
 
         {/* Receipt Modal */}
         {selectedReceipt && (
-          <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-auto">
-            <div className="bg-white dark:bg-slate-900 rounded-3xl w-full max-w-md shadow-2xl p-8 relative">
-              <button onClick={() => setSelectedReceipt(null)} className="absolute top-4 right-4 h-8 w-8 rounded-full bg-muted flex items-center justify-center hover:bg-destructive hover:text-white transition-all"><X className="h-4 w-4" /></button>
-              <div className="text-center space-y-4 border-b border-border pb-6">
-                 <div className="h-12 w-12 bg-primary/10 rounded-2xl flex items-center justify-center mx-auto"><Receipt className="h-6 w-6 text-primary" /></div>
-                 <div><h2 className="text-2xl font-black">Digital Receipt</h2><p className="text-xs text-muted-foreground">Order #{selectedReceipt.id.slice(0, 8)}</p></div>
+          <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[120] flex items-center justify-center p-4 overflow-auto animate-in fade-in duration-200">
+            <div className="bg-white dark:bg-slate-900 rounded-[2.5rem] w-full max-w-md shadow-2xl p-8 relative border border-border">
+              <button onClick={() => setSelectedReceipt(null)} className="absolute top-6 right-6 h-10 w-10 rounded-full bg-muted/50 flex items-center justify-center hover:bg-destructive hover:text-white transition-all"><X className="h-5 w-5" /></button>
+              
+              <div className="text-center space-y-4 border-b border-dashed border-border pb-6">
+                 <div className="h-14 w-14 bg-primary/10 rounded-2xl flex items-center justify-center mx-auto text-primary"><Receipt className="h-7 w-7" /></div>
+                 <div>
+                   <h2 className="text-2xl font-black">Digital Receipt</h2>
+                   <p className="text-xs text-muted-foreground font-mono">Order #{selectedReceipt.id.slice(0, 8).toUpperCase()}</p>
+                 </div>
               </div>
+
               <div className="py-6 space-y-4">
-                <div className="flex justify-between text-xs"><span className="text-muted-foreground">Date:</span><span className="font-bold">{new Date(selectedReceipt.created_at).toLocaleString()}</span></div>
-                <div className="flex justify-between text-xs"><span className="text-muted-foreground">Payment:</span><Badge variant="secondary" className="uppercase text-[9px]">{selectedReceipt.payment_method}</Badge></div>
-                <div className="space-y-2 mt-4">
-                  <p className="text-[10px] font-bold text-muted-foreground uppercase border-b border-border pb-1">Items</p>
-                  {selectedReceipt.order_items?.map((item: any) => (
-                    <div key={item.id} className="flex justify-between text-xs"><span>{item.quantity}x {item.medicines?.name}</span><span className="font-bold">UGX {(item.unit_price * item.quantity).toLocaleString()}</span></div>
-                  ))}
+                <div className="grid grid-cols-2 gap-y-3">
+                  <div className="text-xs"><span className="text-muted-foreground block mb-0.5">Date & Time</span><span className="font-bold">{new Date(selectedReceipt.created_at).toLocaleString()}</span></div>
+                  <div className="text-xs text-right"><span className="text-muted-foreground block mb-0.5">Payment Method</span><Badge variant="secondary" className="uppercase text-[9px] font-bold">{selectedReceipt.payment_method}</Badge></div>
+                  
+                  {(() => {
+                    const balMatch = selectedReceipt.notes?.match(/\[Opening Bal: ([\d.-]+)\]/);
+                    if (balMatch) {
+                      const open = Number(balMatch[1]);
+                      const close = open + (selectedReceipt.payment_method === 'credit' ? selectedReceipt.total : 0);
+                      return (
+                        <>
+                          <div className="text-xs"><span className="text-muted-foreground block mb-0.5">Opening Balance</span><span className="font-bold">UGX {open.toLocaleString()}</span></div>
+                          <div className="text-xs text-right"><span className="text-muted-foreground block mb-0.5">Closing Balance</span><span className="font-bold text-primary">UGX {close.toLocaleString()}</span></div>
+                        </>
+                      );
+                    }
+                    return null;
+                  })()}
+                </div>
+
+                <div className="space-y-3 mt-4">
+                  <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest border-b border-border pb-1">Items Summary</p>
+                  <div className="space-y-2 max-h-[200px] overflow-auto pr-2">
+                    {selectedReceipt.order_items?.map((item: any) => (
+                      <div key={item.id} className="flex justify-between text-xs items-start">
+                        <span className="flex-1 mr-4 font-medium">{item.quantity}x {item.medicines?.name}</span>
+                        <span className="font-bold whitespace-nowrap">UGX {(item.unit_price * item.quantity).toLocaleString()}</span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
-              <div className="border-t-2 border-dashed border-border pt-6 flex justify-between items-center"><span className="text-lg font-black uppercase">Grand Total</span><span className="text-2xl font-black text-primary">UGX {selectedReceipt.total.toLocaleString()}</span></div>
-              <div className="mt-8 text-center"><p className="text-[10px] text-muted-foreground">Powered by TennaHub Technologies Ltd</p></div>
-              <Button className="w-full mt-6" onClick={() => window.print()}>Print Receipt</Button>
+
+              <div className="border-t-2 border-dashed border-border pt-6 flex justify-between items-center">
+                <span className="text-lg font-black uppercase tracking-tight">Total Payable</span>
+                <span className="text-3xl font-black text-primary">UGX {selectedReceipt.total.toLocaleString()}</span>
+              </div>
+
+              {selectedReceipt.notes && !selectedReceipt.notes.includes('[') && (
+                <div className="mt-4 p-3 bg-muted/30 rounded-xl text-[10px] text-muted-foreground italic">
+                  Note: {selectedReceipt.notes}
+                </div>
+              )}
+
+              <div className="mt-8 text-center space-y-2">
+                <p className="text-[10px] font-bold text-muted-foreground uppercase">Maridallah Pharmacy LTD</p>
+                <p className="text-[9px] text-muted-foreground/60 tracking-wider">System Powered by TennaHub Technologies Ltd</p>
+              </div>
+
+              <Button className="w-full mt-6 h-12 rounded-xl shadow-lg" onClick={() => window.print()}>Download PDF Receipt</Button>
             </div>
           </div>
         )}
