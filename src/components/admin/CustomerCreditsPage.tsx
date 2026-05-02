@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Search, CreditCard, Phone, User, X, History, ArrowUpRight, ArrowDownLeft, Wallet, Bell, Link as LinkIcon, Lock as LockIcon, Copy } from "lucide-react";
+import { Search, CreditCard, Phone, User, X, History, ArrowUpRight, ArrowDownLeft, Wallet, Bell, Link as LinkIcon, Lock as LockIcon, Copy, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -433,6 +433,19 @@ const CustomerCreditsPage = () => {
                   <div className="flex-1 bg-background border border-border rounded-lg px-3 py-1.5 text-[10px] font-mono truncate">
                     {window.location.origin}/wholesale/{selectedCustomer.portal_slug}
                   </div>
+                  <Button 
+                    size="sm" 
+                    variant="outline" 
+                    className="h-8 w-8 p-0 shrink-0 text-green-600 border-green-200 hover:bg-green-50" 
+                    onClick={() => {
+                      const link = `${window.location.origin}/wholesale/${selectedCustomer.portal_slug}`;
+                      const msg = `Hello ${selectedCustomer.customer_name}, welcome to our Wholesale Portal! 📦\n\nYou can now place orders and view your statements directly at:\n${link}\n\nYour secure Access PIN is: *${selectedCustomer.portal_pin || "0000"}*\n\nPlease keep this PIN safe. Thank you!`;
+                      window.open(`https://wa.me/${selectedCustomer.customer_phone.replace(/\D/g, "")}?text=${encodeURIComponent(msg)}`, "_blank");
+                    }}
+                    title="Send invite via WhatsApp"
+                  >
+                    <MessageCircle className="h-3.5 w-3.5" />
+                  </Button>
                   <Button 
                     size="sm" 
                     variant="outline" 
