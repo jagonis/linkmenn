@@ -33,6 +33,7 @@ const navItems = [
   { label: "Day Closure", icon: Lock, path: "/admin/day-closure", shortcut: "" },
   { label: "Customer Analytics", icon: BarChart3, path: "/admin/analytics", shortcut: "" },
   { label: "Suppliers", icon: Truck, path: "/admin/suppliers", shortcut: "" },
+  { label: "Wholesale Portal", icon: ShoppingBag, path: "/wholesale-portal", shortcut: "" },
   { label: "WhatsApp Templates", icon: MessageCircle, path: "/admin/whatsapp-templates", shortcut: "" },
   { label: "Settings", icon: Settings, path: "/admin/settings", shortcut: "" },
 ];

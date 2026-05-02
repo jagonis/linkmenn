@@ -13,6 +13,7 @@ import AuthPage from "./pages/AuthPage";
 import ProductDetail from "./pages/ProductDetail";
 import ShopPage from "./pages/ShopPage";
 import NotFound from "./pages/NotFound";
+import WholesalePortal from "./components/wholesale/WholesalePortal";
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1 } },
@@ -57,6 +58,7 @@ const App = () => (
               <Route path="/admin/whatsapp-templates" element={<AdminDashboard />} />
               <Route path="/admin/pnl" element={<AdminDashboard />} />
               <Route path="/admin/day-closure" element={<AdminDashboard />} />
+              <Route path="/wholesale-portal" element={<WholesalePortal />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </BrowserRouter>
