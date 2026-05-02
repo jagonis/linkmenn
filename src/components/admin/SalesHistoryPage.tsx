@@ -156,18 +156,20 @@ const SalesHistoryPage = () => {
     const { data: orderRx } = await supabase
       .from("order_prescriptions")
       .select("*")
-      .eq("order_id", sale.id);
+      .eq("order      // Parse metadata from notes if present
+      const manualBalMatch = sale.notes?.match(/\[Opening Bal: ([\d.-]+)\]/);
+      const roundingMatch = sale.notes?.match(/\[Rounding: ([+\d.-]+)\]/);
+      const extractedRounding = roundingMatch ? Number(roundingMatch[1]) : 0;
+      const extractedOpening = manualBalMatch ? Number(manualBalMatch[1]) : null;
 
-    // Compute opening/closing balance from credit ledger + sale payment details
-    let openingBalance: number | null = null;
-    let closingBalance: number | null = null;
-    try {
-      const { data: credit } = await supabase
-        .from("customer_credits")
-        .select("id, credit_balance")
-        .eq("customer_phone", sale.phone)
-        .maybeSingle();
-      if (credit) {
+      if (extractedOpening !== null) {
+        openingBalance = extractedOpening;
+        const cashPaid = sale.payment_method === "credit" ? 0 : sale.total; // Simplification for reprint
+        closingBalance = Math.max(0, openingBalance + sale.total - (sale.payment_method === "credit" ? 0 : sale.total));
+        // Actually, if it's credit, closing = opening + total. If it's cash, closing = opening (usually).
+        if (sale.payment_method === "credit") closingBalance = openingBalance + sale.total;
+        else closingBalance = openingBalance;
+      } else if (credit) {
         const { data: txns } = await supabase
           .from("credit_transactions")
           .select("id, type, amount, order_id, created_at")
@@ -201,16 +203,17 @@ const SalesHistoryPage = () => {
           openingBalance = Math.max(0, closingBalance - saleDelta);
         } else {
           // No ledger entry for this sale (full cash sale or missing ledger)
-          const creditAppliedMatch = sale.notes?.match(/Credit applied: UGX ([\d,]+)/i);
-          const creditApplied = creditAppliedMatch ? Number(creditAppliedMatch[1].replace(/,/g, "")) : 0;
-          const cashPaid = sale.payment_method === "credit" ? 0 : Math.max(sale.total - creditApplied, 0);
-          const saleDelta = sale.total - creditApplied - cashPaid;
           openingBalance = currentBalance;
-          closingBalance = Math.max(0, currentBalance + saleDelta);
+          closingBalance = currentBalance;
         }
       }
     } catch (e) {
       console.warn("Could not load balance history", e);
+    }
+
+    const roundingMatch = sale.notes?.match(/\[Rounding: ([+\d.-]+)\]/);
+    const receiptRounding = roundingMatch ? Number(roundingMatch[1]) : 0;
+istory", e);
     }
 
     const saleDate = new Date(sale.created_at);
@@ -291,6 +294,7 @@ const SalesHistoryPage = () => {
           const qtyLabel = `${item.quantity} ${unitLabel}${item.quantity > 1 ? "s" : ""}`;
           return `<div class="item-row"><span class="item-name">${getProductName(item.product_id)}</span><span class="item-qty">${qtyLabel}</span><span class="item-unit-price">@ UGX ${price.toLocaleString()}/${unitLabel}</span><span class="item-price">UGX ${(price * item.quantity).toLocaleString()}</span></div>`;
         }).join("")}
+        ${receiptRounding !== 0 ? `<div class="item-row"><span class="item-name">Rounding Adjustment (F7)</span><span class="item-qty">-</span><span class="item-unit-price">-</span><span class="item-price">UGX ${receiptRounding.toLocaleString()}</span></div>` : ""}
         <div class="total-section">
           <span class="total-label">TOTAL</span>
           <span class="total-value">UGX ${sale.total.toLocaleString()}</span>
@@ -492,11 +496,43 @@ const SalesHistoryPage = () => {
                                 <span className="text-muted-foreground">{getProductName(item.product_id)} × {item.quantity}</span>
                                 <span className="font-medium">
                                   UGX {(item.unit_price * item.quantity).toLocaleString()}
-                                
                                 </span>
                               </div>
                             ))}
-                            {s.notes && <p className="text-[10px] text-muted-foreground italic mt-1">📝 {s.notes}</p>}
+                            {(() => {
+                              const manualBalMatch = s.notes?.match(/\[Opening Bal: ([\d.-]+)\]/);
+                              const roundingMatch = s.notes?.match(/\[Rounding: ([+\d.-]+)\]/);
+                              const opening = manualBalMatch ? Number(manualBalMatch[1]) : null;
+                              const rounding = roundingMatch ? Number(roundingMatch[1]) : 0;
+                              
+                              if (opening === null && rounding === 0 && !s.notes) return null;
+                              
+                              return (
+                                <div className="mt-2 bg-accent/30 rounded p-2 border border-border/50">
+                                  {opening !== null && (
+                                    <div className="flex justify-between text-[10px] mb-1">
+                                      <span className="text-muted-foreground uppercase font-bold tracking-wider">Account Balances</span>
+                                      <span className="font-mono">
+                                        UGX {opening.toLocaleString()} → UGX {(opening + (s.payment_method === 'credit' ? s.total : 0)).toLocaleString()}
+                                      </span>
+                                    </div>
+                                  )}
+                                  {rounding !== 0 && (
+                                    <div className="flex justify-between text-[10px]">
+                                      <span className="text-muted-foreground">F7 Adjustment</span>
+                                      <span className={rounding > 0 ? "text-emerald-600" : "text-destructive"}>
+                                        {rounding > 0 ? "+" : ""}{rounding.toLocaleString()}
+                                      </span>
+                                    </div>
+                                  )}
+                                  {s.notes && (
+                                    <p className="text-[10px] text-muted-foreground italic mt-1 border-t border-border/30 pt-1">
+                                      📝 {s.notes.replace(/\[.*?\]/g, '').trim() || "No manual notes"}
+                                    </p>
+                                  )}
+                                </div>
+                              );
+                            })()}
                             <div className="flex gap-2 mt-3">
                               <Button
                                 size="sm"

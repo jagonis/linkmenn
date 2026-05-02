@@ -505,33 +505,45 @@ const POSPage = () => {
         searchRef.current?.focus();
         return;
       }
-      // F7 - Rounding adjustment (Ugandan Currency)
+      // F7 - Rounding adjustment (Ugandan Currency - No Loss Mode)
       if (e.key === "F7") {
         e.preventDefault();
         const currentTotal = Math.round(rawTotal + roundingAdjustment);
-        const nearest500 = Math.round(rawTotal / 500) * 500;
-        const nearest1000 = Math.round(rawTotal / 1000) * 1000;
+        // Round UP to ensure no losses (Ceil)
+        const up50 = Math.ceil(rawTotal / 50) * 50;
+        const up100 = Math.ceil(rawTotal / 100) * 100;
+        const up500 = Math.ceil(rawTotal / 500) * 500;
+        const up1000 = Math.ceil(rawTotal / 1000) * 1000;
         
         const input = window.prompt(
           `Rounding Adjustment (UGX)\n` +
           `Raw Total: ${rawTotal.toLocaleString()}\n` +
           `Current Total: ${currentTotal.toLocaleString()}\n\n` +
-          `Quick Rounding Options:\n` +
-          `- Type '500' for nearest 500 (UGX ${nearest500.toLocaleString()})\n` +
-          `- Type '1000' for nearest 1000 (UGX ${nearest1000.toLocaleString()})\n` +
+          `SAFE ROUNDING (Always Round UP - No Loss):\n` +
+          `- Type '50' for UGX ${up50.toLocaleString()} (+UGX ${up50 - rawTotal})\n` +
+          `- Type '100' for UGX ${up100.toLocaleString()} (+UGX ${up100 - rawTotal})\n` +
+          `- Type '500' for UGX ${up500.toLocaleString()} (+UGX ${up500 - rawTotal})\n` +
+          `- Type '1000' for UGX ${up1000.toLocaleString()} (+UGX ${up1000 - rawTotal})\n\n` +
+          `OTHER OPTIONS:\n` +
           `- Type '0' to reset rounding\n` +
-          `- Or enter any final amount:`,
+          `- Or enter any final amount manually:`,
           currentTotal.toString()
         );
 
         if (input !== null) {
           const val = input.trim().toLowerCase();
-          if (val === '500') {
-            setRoundingAdjustment(nearest500 - rawTotal);
-            toast.success(`Rounded to nearest 500: UGX ${nearest500.toLocaleString()}`);
+          if (val === '50') {
+            setRoundingAdjustment(up50 - rawTotal);
+            toast.success(`Safe Rounded UP to 50: UGX ${up50.toLocaleString()}`);
+          } else if (val === '100') {
+            setRoundingAdjustment(up100 - rawTotal);
+            toast.success(`Safe Rounded UP to 100: UGX ${up100.toLocaleString()}`);
+          } else if (val === '500') {
+            setRoundingAdjustment(up500 - rawTotal);
+            toast.success(`Safe Rounded UP to 500: UGX ${up500.toLocaleString()}`);
           } else if (val === '1000') {
-            setRoundingAdjustment(nearest1000 - rawTotal);
-            toast.success(`Rounded to nearest 1000: UGX ${nearest1000.toLocaleString()}`);
+            setRoundingAdjustment(up1000 - rawTotal);
+            toast.success(`Safe Rounded UP to 1000: UGX ${up1000.toLocaleString()}`);
           } else if (val === '0') {
             setRoundingAdjustment(0);
             toast.info("Rounding reset");
@@ -909,13 +921,17 @@ const POSPage = () => {
         await supabase.from("order_prescriptions").delete().eq("order_id", currentOrderId);
       }
 
+      const roundingNote = roundingAdjustment !== 0 ? ` [Rounding: ${roundingAdjustment > 0 ? "+" : ""}${roundingAdjustment}]` : "";
+      const manualBalNote = manualOpen !== null ? ` [Opening Bal: ${manualOpen}]` : "";
+      const finalNotes = `${customer.notes}${roundingNote}${manualBalNote}`.trim();
+
       // 2. Create/Update Order
       const { data: order, error: orderErr } = currentOrderId 
         ? await supabase.from("orders").update({
-            customer_name: customer.name, phone: normalizedPhone, address: customer.address || "Walk-in", total, payment_method: customer.payment_method, updated_at: new Date().toISOString()
+            customer_name: customer.name, phone: normalizedPhone, address: customer.address || "Walk-in", total, payment_method: customer.payment_method, notes: finalNotes, updated_at: new Date().toISOString()
           } as any).eq("id", currentOrderId).select().single()
         : await supabase.from("orders").insert({
-            user_id: user!.id, customer_name: customer.name, phone: normalizedPhone, address: customer.address || "Walk-in", total, payment_method: customer.payment_method, source: "pos", status: "delivered", created_at: saleDatetime
+            user_id: user!.id, customer_name: customer.name, phone: normalizedPhone, address: customer.address || "Walk-in", total, payment_method: customer.payment_method, notes: finalNotes, source: "pos", status: "delivered", created_at: saleDatetime
           } as any).select().single();
 
       if (orderErr || !order) throw orderErr || new Error("Order creation failed");
@@ -984,7 +1000,8 @@ const POSPage = () => {
       // 6. UI Wrap-up
       const cartSnapshot = [...cart];
       const openingForReceipt = manualOpen !== null ? manualOpen : (selectedCreditBalance ?? 0);
-      printReceipt(order.id, customer.name, cartSnapshot, total, customer.payment_method, creditToApply, amountDue, openingForReceipt, lastPaymentInfo, {}, customerType, saleDate, saleTime);
+      const roundingSnapshot = roundingAdjustment;
+      printReceipt(order.id, customer.name, cartSnapshot, total, customer.payment_method, creditToApply, amountDue, openingForReceipt, lastPaymentInfo, {}, customerType, saleDate, saleTime, roundingSnapshot);
       
       toast.success(`Order #${order.id.slice(0, 8)} completed!`);
       setCart([]); setCheckoutOpen(false); setSubmitting(false); checkoutInFlightRef.current = false;
@@ -1031,7 +1048,8 @@ const POSPage = () => {
     prescriptionRules: Record<string, any[]> = {},
     orderCustomerType: string = "retail",
     orderSaleDate: string = "",
-    orderSaleTime: string = ""
+    orderSaleTime: string = "",
+    receiptRounding: number = 0
   ) => {
     const activeSaleDate = orderSaleDate || saleDate;
     const activeSaleTime = orderSaleTime || saleTime;
@@ -1158,7 +1176,7 @@ const POSPage = () => {
           const noteLine = noteText ? `<br/><span class="item-note">${noteText} price</span>` : "";
           return `<div class="item-row"><span class="item-name">${i.product.name}${noteLine}</span><span class="item-qty">${qtyLabel}</span><span class="item-unit-price">@ UGX ${price.toLocaleString()}/${unitName}</span><span class="item-price">UGX ${(price * i.quantity).toLocaleString()}</span></div>`;
         }).join("")}
-        ${roundingAdjustment !== 0 ? `<div class="item-row"><span class="item-name">Rounding Adjustment</span><span class="item-qty">-</span><span class="item-unit-price">-</span><span class="item-price">UGX ${roundingAdjustment.toLocaleString()}</span></div>` : ""}
+        ${receiptRounding !== 0 ? `<div class="item-row"><span class="item-name">Rounding Adjustment (F7)</span><span class="item-qty">-</span><span class="item-unit-price">-</span><span class="item-price">UGX ${receiptRounding.toLocaleString()}</span></div>` : ""}
         ${(() => {
           const rxItems = items.filter(i => i.product.requires_prescription && prescriptionRules[i.product.id]?.length > 0);
           if (rxItems.length === 0) return "";
