@@ -16,6 +16,7 @@ const DayClosurePage = () => {
   const [stats, setStats] = useState({
     opening: 0,
     sales: 0,
+    momoSales: 0,
     receivables: 0,
     expenses: 0,
     expected: 0
@@ -32,7 +33,7 @@ const DayClosurePage = () => {
 
   const fetchDailyData = async () => {
     setLoading(true);
-    const today = new Date().toISOString().split('T')[0];
+    const today = new Date().toLocaleDateString('en-CA');
     
     // 1. Get Opening Balance (Closing from yesterday)
     const { data: lastClosure } = await supabase
@@ -55,6 +56,7 @@ const DayClosurePage = () => {
       setStats({
         opening: Number(todayClosure.opening_balance),
         sales: Number(todayClosure.sales_cash),
+        momoSales: 0, // Not stored in closure record currently
         receivables: Number(todayClosure.receivables_collected),
         expenses: Number(todayClosure.expenses_paid),
         expected: Number(todayClosure.expected_cash)
@@ -76,15 +78,18 @@ const DayClosurePage = () => {
 
     const [
       { data: cashSales },
+      { data: momoSalesData },
       { data: creditPayments },
       { data: todayExpenses }
     ] = await Promise.all([
-      supabase.from("orders").select("total").eq("payment_method", "Cash").gte("created_at", startIso),
-      supabase.from("credit_transactions").select("amount").eq("type", "payment").gte("created_at", startIso),
+      supabase.from("orders").select("total").ilike("payment_method", "cash").gte("created_at", startIso),
+      supabase.from("orders").select("total").eq("payment_method", "mobile_money").gte("created_at", startIso),
+      supabase.from("credit_transactions").select("amount").eq("type", "payment").is("order_id", null).gte("created_at", startIso),
       supabase.from("journal_lines").select("debit").eq("account_type", "expense").gte("created_at", startIso)
     ]);
 
     const totalSales = (cashSales || []).reduce((s, o) => s + Number(o.total), 0);
+    const totalMomo = (momoSalesData || []).reduce((s, o) => s + Number(o.total), 0);
     const totalRec = (creditPayments || []).reduce((s, o) => s + Number(o.amount), 0);
     const totalExp = (todayExpenses || []).reduce((s, o) => s + Number(o.debit), 0);
     const opening = Number(lastClosure?.cash_drawer_allocation || 0);
@@ -92,6 +97,7 @@ const DayClosurePage = () => {
     setStats({
       opening,
       sales: totalSales,
+      momoSales: totalMomo,
       receivables: totalRec,
       expenses: totalExp,
       expected: (opening + totalSales + totalRec) - totalExp
@@ -115,7 +121,7 @@ const DayClosurePage = () => {
     setSaving(true);
     try {
       const { error } = await supabase.from("day_closures").insert({
-        closure_date: new Date().toISOString().split('T')[0],
+        closure_date: new Date().toLocaleDateString('en-CA'),
         opening_balance: stats.opening,
         sales_cash: stats.sales,
         receivables_collected: stats.receivables,
@@ -157,7 +163,14 @@ const DayClosurePage = () => {
             </Card>
             <Card className="bg-primary/5 border-primary/20">
               <CardHeader className="pb-2 text-primary font-bold"><CardTitle className="text-sm flex items-center gap-2"><TrendingUp className="h-4 w-4" /> Today's Cash Sales</CardTitle></CardHeader>
-              <CardContent className="text-xl font-black">UGX {stats.sales.toLocaleString()}</CardContent>
+              <CardContent>
+                <div className="text-xl font-black">UGX {stats.sales.toLocaleString()}</div>
+                {stats.momoSales > 0 && (
+                  <p className="text-[10px] text-muted-foreground mt-1">
+                    + UGX {stats.momoSales.toLocaleString()} via Mobile Money (separate)
+                  </p>
+                )}
+              </CardContent>
             </Card>
             <Card className="bg-green-50 dark:bg-green-950/20 border-green-200">
               <CardHeader className="pb-2 text-green-700 font-bold"><CardTitle className="text-sm">Receivables Collected</CardTitle></CardHeader>

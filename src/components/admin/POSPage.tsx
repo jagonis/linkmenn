@@ -934,10 +934,13 @@ const POSPage = () => {
       Object.entries(selectedPrescriptions).forEach(([productId, sp]) => {
         prescriptionRulesEarly[productId] = [{ ...sp.rule, timing_notes: sp.customTiming || sp.rule.timing_notes }];
       });
+      const customerTypeEarly = customerType;
+      const saleDateEarly = saleDate;
+      const saleTimeEarly = saleTime;
       toast.success(`Order #${order.id.slice(0, 8)} created!${isBackdated ? " (Backdated)" : ""}`);
       try {
-        printReceipt(order.id, customer.name, cartSnapshotEarly, total, customer.payment_method, creditToApply, amountDue, openingForReceiptEarly, lastPaymentInfo, prescriptionRulesEarly);
-        lastReceiptRef.current = () => printReceipt(order.id, customer.name, cartSnapshotEarly, total, customer.payment_method, creditToApply, amountDue, openingForReceiptEarly, lastPaymentInfo, prescriptionRulesEarly);
+        lastReceiptRef.current = () => printReceipt(order.id, customer.name, cartSnapshotEarly, total, customer.payment_method, creditToApply, amountDue, openingForReceiptEarly, lastPaymentInfo, prescriptionRulesEarly, customerTypeEarly, saleDateEarly, saleTimeEarly);
+        printReceipt(order.id, customer.name, cartSnapshotEarly, total, customer.payment_method, creditToApply, amountDue, openingForReceiptEarly, lastPaymentInfo, prescriptionRulesEarly, customerTypeEarly, saleDateEarly, saleTimeEarly);
       } catch (e) { console.warn("print failed", e); }
       // Capture values needed by background block before resetting
       const bgCustomer = { ...customer };
@@ -1183,7 +1186,23 @@ const POSPage = () => {
     }
   };
 
-  const printReceipt = (orderId: string, customerName: string, items: CartItem[], total: number, payMethod: string, creditApplied: number, finalDue: number, previousBalance: number | null, lastPmt: { amount: number; date: string } | null, prescriptionRules: Record<string, any[]> = {}) => {
+  const printReceipt = (
+    orderId: string,
+    customerName: string,
+    items: CartItem[],
+    total: number,
+    payMethod: string,
+    creditApplied: number,
+    finalDue: number,
+    previousBalance: number | null,
+    lastPmt: { amount: number; date: string } | null,
+    prescriptionRules: Record<string, any[]> = {},
+    orderCustomerType: string = "retail",
+    orderSaleDate: string = "",
+    orderSaleTime: string = ""
+  ) => {
+    const activeSaleDate = orderSaleDate || saleDate;
+    const activeSaleTime = orderSaleTime || saleTime;
     const isCreditSale = payMethod === "credit";
     const openingBalance = previousBalance ?? 0;
     const cashPaid = isCreditSale ? 0 : finalDue;
@@ -1207,7 +1226,7 @@ const POSPage = () => {
     const balanceLine = isCreditSale ? `\n📋 Previous Balance: UGX ${(previousBalance ?? 0).toLocaleString()}\n📋 New Balance: UGX ${(newBalance ?? 0).toLocaleString()}${lastPmt ? `\n💰 Last Payment: UGX ${lastPmt.amount.toLocaleString()} on ${new Date(lastPmt.date).toLocaleDateString()}` : ""}` : "";
     const payLabel = payMethod === "cash" ? "Cash" : payMethod === "credit" ? "Credit (On Account)" : "Mobile Money";
     const whatsappMsg = encodeURIComponent(
-      `Hi ${customerName}, here's your receipt from ${settings.businessName}:\n\nOrder: #${orderId.slice(0, 8)}\nDate: ${new Date(`${saleDate}T${saleTime}:00`).toLocaleString()}\n${customerType === "wholesale" ? "Type: Wholesale\n" : ""}\nItems:\n${items.map(i => {
+      `Hi ${customerName}, here's your receipt from ${settings.businessName}:\n\nOrder: #${orderId.slice(0, 8)}\nDate: ${new Date(`${activeSaleDate}T${activeSaleTime}:00`).toLocaleString()}\n${orderCustomerType === "wholesale" ? "Type: Wholesale\n" : ""}\nItems:\n${items.map(i => {
         const price = getEffectivePrice(i.product, i.customPrice, i.sellingUnit);
         const qtyLabel = i.sellingUnit ? `${i.quantity} ${i.sellingUnit.name}s` : `×${i.quantity}`;
         return `• ${i.product.name} ${qtyLabel} — UGX ${(price * i.quantity).toLocaleString()}${i.customPrice !== null ? " (negotiated)" : ""}${i.sellingUnit ? " (partial)" : ""}`;
@@ -1236,9 +1255,12 @@ const POSPage = () => {
       </div>
     ` : "";
 
-    const receiptDate = new Date(`${saleDate}T${saleTime}:00`);
+    const receiptDate = new Date(`${activeSaleDate}T${activeSaleTime}:00`);
+    const safeCustomerName = customerName.replace(/[^a-z0-9]/gi, '_');
+    const downloadName = `Receipt_${safeCustomerName}_${orderCustomerType}_${orderId.slice(0, 8)}_${activeSaleDate}`;
+    
     const receiptHtml = `
-      <html><head><title>Receipt</title>
+      <html><head><title>${downloadName}</title>
       <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
       <style>
         @page { size: ${settings.paperWidth} auto; margin: 4mm; }
@@ -1288,7 +1310,7 @@ const POSPage = () => {
         ${isBackdated ? `<div class="backdated">⚠️ BACKDATED SALE — Original Date: ${receiptDate.toLocaleDateString("en-UG", { day: "numeric", month: "short", year: "numeric" })}</div>` : ""}
         <div class="meta">
           <div class="meta-row"><span class="meta-label">Receipt</span><span class="meta-value">#${orderId.slice(0, 8).toUpperCase()}</span></div>
-          <div class="meta-row"><span class="meta-label">Customer</span><span class="meta-value">${customerName}${customerType === "wholesale" ? " (Wholesale)" : ""}</span></div>
+          <div class="meta-row"><span class="meta-label">Customer</span><span class="meta-value">${customerName}${orderCustomerType === "wholesale" ? " (Wholesale)" : ""}</span></div>
           <div class="meta-row"><span class="meta-label">Date</span><span class="meta-value">${receiptDate.toLocaleDateString("en-UG", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}</span></div>
           <div class="meta-row"><span class="meta-label">Payment</span><span class="meta-value">${payMethod === "cash" ? "💵 Cash" : payMethod === "credit" ? "📝 Credit (On Account)" : "📱 Mobile Money"}</span></div>
           <div class="meta-row"><span class="meta-label">Opening Balance</span><span class="meta-value">UGX ${openingBalance.toLocaleString()}</span></div>
@@ -1297,7 +1319,7 @@ const POSPage = () => {
         <div class="items-header"><span style="flex:1">Item</span><span style="width:55px;text-align:center">Qty</span><span style="width:100px;text-align:right">Unit Price</span><span style="width:90px;text-align:right">Amount</span></div>
         ${items.map(i => {
           const price = getEffectivePrice(i.product, i.customPrice, i.sellingUnit);
-          const hasCustom = i.customPrice !== null || (customerType === "wholesale" && i.product.wholesale_price > 0);
+          const hasCustom = i.customPrice !== null || (orderCustomerType === "wholesale" && i.product.wholesale_price > 0);
           const unitName = i.sellingUnit ? i.sellingUnit.name : (i.product.unit || "unit");
           const qtyLabel = `${i.quantity} ${unitName}${i.quantity > 1 ? "s" : ""}`;
           const noteText = hasCustom ? (i.customPrice !== null ? "Negotiated" : "Wholesale") : "";
@@ -1342,6 +1364,20 @@ const POSPage = () => {
         </div>
       </body></html>
     `;
+
+    // 📥 Automatic Download
+    try {
+      const blob = new Blob([receiptHtml], { type: 'text/html' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${downloadName}.html`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    } catch (e) { console.warn("auto-download failed", e); }
+
     const win = window.open("", "_blank", "width=420,height=700");
     if (win) {
       win.document.write(receiptHtml);
