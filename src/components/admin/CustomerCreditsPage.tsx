@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Search, CreditCard, Phone, User, X, History, ArrowUpRight, ArrowDownLeft, Wallet, Bell } from "lucide-react";
+import { Search, CreditCard, Phone, User, X, History, ArrowUpRight, ArrowDownLeft, Wallet, Bell, Link as LinkIcon, Lock as LockIcon, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -18,6 +18,8 @@ interface CustomerCredit {
   notes: string | null;
   created_at: string;
   updated_at: string;
+  portal_slug: string | null;
+  portal_pin: string | null;
 }
 
 interface CreditTransaction {
@@ -419,6 +421,60 @@ const CustomerCreditsPage = () => {
                   ))}
                 </div>
               )}
+            </div>
+
+            {/* Wholesale Portal Access */}
+            <div className="p-5 border-t border-border bg-muted/20">
+              <h3 className="text-sm font-bold mb-3 flex items-center gap-2">
+                <LinkIcon className="h-4 w-4 text-primary" /> Wholesale Portal Access
+              </h3>
+              <div className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <div className="flex-1 bg-background border border-border rounded-lg px-3 py-1.5 text-[10px] font-mono truncate">
+                    {window.location.origin}/wholesale/{selectedCustomer.portal_slug}
+                  </div>
+                  <Button 
+                    size="sm" 
+                    variant="outline" 
+                    className="h-8 w-8 p-0 shrink-0" 
+                    onClick={() => {
+                      navigator.clipboard.writeText(`${window.location.origin}/wholesale/${selectedCustomer.portal_slug}`);
+                      toast.success("Link copied to clipboard!");
+                    }}
+                  >
+                    <Copy className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
+                
+                <div className="flex items-center gap-3">
+                  <div className="flex-1">
+                    <p className="text-[10px] text-muted-foreground mb-1 uppercase font-bold tracking-wider">Access PIN</p>
+                    <div className="flex items-center gap-2">
+                      <LockIcon className="h-3 w-3 text-muted-foreground" />
+                      <Input 
+                        className="h-8 w-20 text-center font-mono text-xs" 
+                        maxLength={4}
+                        defaultValue={selectedCustomer.portal_pin || "0000"}
+                        onBlur={async (e) => {
+                          const newPin = e.target.value;
+                          if (newPin.length === 4) {
+                            const { error } = await supabase
+                              .from("customer_credits")
+                              .update({ portal_pin: newPin } as any)
+                              .eq("id", selectedCustomer.id);
+                            if (error) toast.error("Failed to update PIN");
+                            else toast.success("Access PIN updated");
+                          }
+                        }}
+                      />
+                    </div>
+                  </div>
+                  <div className="flex-1">
+                    <p className="text-[10px] text-muted-foreground mb-1 uppercase font-bold tracking-wider">Customer Slug</p>
+                    <p className="text-xs font-mono">{selectedCustomer.portal_slug}</p>
+                  </div>
+                </div>
+              </div>
             </div>
 
             <div className="p-4 border-t border-border flex gap-2">

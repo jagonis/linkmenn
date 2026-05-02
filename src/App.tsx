@@ -58,6 +58,7 @@ const App = () => (
               <Route path="/admin/whatsapp-templates" element={<AdminDashboard />} />
               <Route path="/admin/pnl" element={<AdminDashboard />} />
               <Route path="/admin/day-closure" element={<AdminDashboard />} />
+              <Route path="/wholesale/:slug" element={<WholesalePortal />} />
               <Route path="/wholesale-portal" element={<WholesalePortal />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
