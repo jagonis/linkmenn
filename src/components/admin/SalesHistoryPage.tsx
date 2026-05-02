@@ -52,8 +52,8 @@ const SalesHistoryPage = () => {
       supabase.from("orders")
         .select("*, order_items(quantity, unit_price, product_id)")
         .neq("status", "cancelled")
-        .gte("created_at", dateFrom + "T00:00:00")
-        .lte("created_at", dateTo + "T23:59:59")
+        .gte("created_at", dateFrom + "T00:00:00.000Z")
+        .lte("created_at", dateTo + "T23:59:59.999Z")
         .order("created_at", { ascending: false }),
       supabase.from("medicines").select("id, name, stock, unit, pieces_per_unit"),
     ]);
