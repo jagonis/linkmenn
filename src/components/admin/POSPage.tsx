@@ -1096,7 +1096,7 @@ const POSPage = () => {
         const price = getEffectivePrice(i.product, i.customPrice, i.sellingUnit);
         const qtyLabel = i.sellingUnit ? `${i.quantity} ${i.sellingUnit.name}s` : `×${i.quantity}`;
         return `• ${i.product.name} ${qtyLabel} — UGX ${(price * i.quantity).toLocaleString()}${i.customPrice !== null ? " (negotiated)" : ""}${i.sellingUnit ? " (partial)" : ""}`;
-      }).join("\n")}\n\nTotal: UGX ${total.toLocaleString()}${creditLine}${balanceLine}\nPayment: ${payLabel}\n\n${settings.footerNote}\n\n— System Powered by TennaHub Technologies Limited · +256745368426`
+      }).join("\n")}\n\nTotal Payable: UGX ${total.toLocaleString()}${creditLine}${balanceLine}\nPayment: ${payLabel}\n\n${settings.footerNote}\n\n— System Powered by TennaHub Technologies Limited · +256745368426`
     );
     const whatsappUrl = `https://wa.me/${customerPhone}?text=${whatsappMsg}`;
     const qrData = encodeURIComponent(whatsappUrl);
@@ -1192,7 +1192,6 @@ const POSPage = () => {
           const noteLine = noteText ? `<br/><span class="item-note">${noteText} price</span>` : "";
           return `<div class="item-row"><span class="item-name">${i.product.name}${noteLine}</span><span class="item-qty">${qtyLabel}</span><span class="item-unit-price">@ UGX ${price.toLocaleString()}/${unitName}</span><span class="item-price">UGX ${(price * i.quantity).toLocaleString()}</span></div>`;
         }).join("")}
-        ${receiptRounding !== 0 ? `<div class="item-row"><span class="item-name">Rounding Adjustment (F7)</span><span class="item-qty">-</span><span class="item-unit-price">-</span><span class="item-price">UGX ${receiptRounding.toLocaleString()}</span></div>` : ""}
         ${(() => {
           const rxItems = items.filter(i => i.product.requires_prescription && prescriptionRules[i.product.id]?.length > 0);
           if (rxItems.length === 0) return "";

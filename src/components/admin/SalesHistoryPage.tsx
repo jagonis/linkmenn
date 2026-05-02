@@ -239,7 +239,7 @@ const SalesHistoryPage = () => {
 
     const customerPhone = sale.phone.replace(/[^0-9]/g, "");
     const whatsappMsg = encodeURIComponent(
-      `Hi ${sale.customer_name}, here's your receipt from ${settings.businessName}:\n\nOrder: #${sale.id.slice(0, 8)}\nDate: ${saleDate.toLocaleString()}\n\nItems:\n${sale.order_items.map(item => `• ${getProductName(item.product_id)} ×${item.quantity} — UGX ${(item.unit_price * item.quantity).toLocaleString()}`).join("\n")}\n\nTotal: UGX ${sale.total.toLocaleString()}\nPayment: ${payLabel}\n\n${settings.footerNote}\n\n— System Powered by TennaHub Technologies Limited · +256745368426`
+      `Hi ${sale.customer_name}, here's your receipt from ${settings.businessName}:\n\nOrder: #${sale.id.slice(0, 8)}\nDate: ${saleDate.toLocaleString()}\n\nItems:\n${sale.order_items.map(item => `• ${getProductName(item.product_id)} ×${item.quantity} — UGX ${(item.unit_price * item.quantity).toLocaleString()}`).join("\n")}\n\nTotal Payable: UGX ${sale.total.toLocaleString()}\nPayment: ${payLabel}\n\n${settings.footerNote}\n\n— System Powered by TennaHub Technologies Limited · +256745368426`
     );
     const whatsappUrl = `https://wa.me/${customerPhone}?text=${whatsappMsg}`;
     const qrData = encodeURIComponent(whatsappUrl);
@@ -296,7 +296,6 @@ const SalesHistoryPage = () => {
           const qtyLabel = `${item.quantity} ${unitLabel}${item.quantity > 1 ? "s" : ""}`;
           return `<div class="item-row"><span class="item-name">${getProductName(item.product_id)}</span><span class="item-qty">${qtyLabel}</span><span class="item-unit-price">@ UGX ${price.toLocaleString()}/${unitLabel}</span><span class="item-price">UGX ${(price * item.quantity).toLocaleString()}</span></div>`;
         }).join("")}
-        ${receiptRounding !== 0 ? `<div class="item-row"><span class="item-name">Rounding Adjustment (F7)</span><span class="item-qty">-</span><span class="item-unit-price">-</span><span class="item-price">UGX ${receiptRounding.toLocaleString()}</span></div>` : ""}
         <div class="total-section">
           <span class="total-label">TOTAL</span>
           <span class="total-value">UGX ${sale.total.toLocaleString()}</span>
