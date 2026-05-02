@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { usePersistentState, clearPersistentState } from "@/lib/page-state";
+import { normalizeUgPhone } from "@/lib/phone";
 
 interface Product {
   id: string;
@@ -1825,7 +1826,12 @@ const POSPage = () => {
               </div>
               <div>
                 <label className="text-sm font-medium mb-1 block">Phone *</label>
-                <Input value={customer.phone} onChange={(e) => { setCustomer({ ...customer, phone: e.target.value }); setSelectedCreditBalance(null); }} placeholder="+256 7XX XXX XXX" />
+                <Input
+                  value={customer.phone}
+                  onChange={(e) => { setCustomer({ ...customer, phone: e.target.value }); setSelectedCreditBalance(null); }}
+                  onBlur={(e) => { const n = normalizeUgPhone(e.target.value); if (n && n !== customer.phone) setCustomer({ ...customer, phone: n }); }}
+                  placeholder="+256 7XX XXX XXX"
+                />
               </div>
               <div>
                 <label className="text-sm font-medium mb-1 block">District</label>
@@ -1862,7 +1868,12 @@ const POSPage = () => {
               {customer.payment_method === "mobile_money" && (
                 <div>
                   <label className="text-sm font-medium mb-1 block">Mobile Money Number</label>
-                  <Input value={customer.payment_phone} onChange={(e) => setCustomer({ ...customer, payment_phone: e.target.value })} placeholder="+256 7XX XXX XXX" />
+                  <Input
+                    value={customer.payment_phone}
+                    onChange={(e) => setCustomer({ ...customer, payment_phone: e.target.value })}
+                    onBlur={(e) => { const n = e.target.value ? normalizeUgPhone(e.target.value) : ""; if (n !== customer.payment_phone) setCustomer({ ...customer, payment_phone: n }); }}
+                    placeholder="+256 7XX XXX XXX"
+                  />
                 </div>
               )}
               {customer.payment_method === "credit" && (
