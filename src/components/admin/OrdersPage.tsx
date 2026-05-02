@@ -70,7 +70,7 @@ const OrdersPage = () => {
   };
 
   const filtered = orders.filter((o) => {
-    const isPOS = (o.notes || "").includes("POS Sale");
+    const isPOS = (o as any).source === "pos";
     const matchSearch = o.customer_name.toLowerCase().includes(search.toLowerCase()) ||
       o.id.toLowerCase().includes(search.toLowerCase());
     const matchStatus = !filterStatus || o.status === filterStatus;

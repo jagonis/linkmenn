@@ -843,12 +843,10 @@ const POSPage = () => {
         customer_name: customer.name,
         phone: customer.phone,
         address: customer.address || "Walk-in",
-        district: customer.district,
-        payment_method: customer.payment_method,
-        payment_phone: customer.payment_phone || null,
-        notes: `POS Sale | ${customer.notes ? `${customer.notes}${creditToApply > 0 ? ` | Credit applied: UGX ${creditToApply.toLocaleString()}` : ""}${isBackdated ? ` | Backdated sale` : ""}${editingSaleId ? ` | Edited` : ""}` : (creditToApply > 0 ? `Credit applied: UGX ${creditToApply.toLocaleString()}` : (isBackdated ? "Backdated sale" : (editingSaleId ? "Edited" : "")))}`,
+        notes: customer.notes ? `${customer.notes}${creditToApply > 0 ? ` | Credit applied: UGX ${creditToApply.toLocaleString()}` : ""}${isBackdated ? ` | Backdated sale` : ""}${editingSaleId ? ` | Edited` : ""}` : (creditToApply > 0 ? `Credit applied: UGX ${creditToApply.toLocaleString()}` : (isBackdated ? "Backdated sale" : (editingSaleId ? "Edited" : null))),
         total,
         status: "delivered",
+        source: "pos",
       } as any;
 
       let order: any;
