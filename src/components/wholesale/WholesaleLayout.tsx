@@ -45,7 +45,7 @@ const WholesaleLayout = ({ children, title }: WholesaleLayoutProps) => {
 
       {/* Simple Footer */}
       <footer className="border-t border-border bg-background px-4 py-2 text-center text-[11px] text-muted-foreground shrink-0">
-        Wholesale Ordering System powered by <span className="font-semibold text-foreground">Linkmenn</span>
+        Wholesale Ordering System powered by <span className="font-semibold text-foreground">TennaHub Technologies Ltd</span>
       </footer>
     </div>
   );

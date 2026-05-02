@@ -477,7 +477,7 @@ const WholesalePortal = () => {
                 <span className="text-2xl font-black text-primary">UGX {selectedReceipt.total.toLocaleString()}</span>
               </div>
 
-              <div className="mt-8 text-center"><p className="text-[10px] text-muted-foreground">Linkmenn Pharmacy Management System</p></div>
+              <div className="mt-8 text-center"><p className="text-[10px] text-muted-foreground">Powered by TennaHub Technologies Ltd</p></div>
               <Button className="w-full mt-6" onClick={() => window.print()}>Download PDF / Print</Button>
             </div>
           </div>
