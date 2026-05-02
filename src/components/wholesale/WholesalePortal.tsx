@@ -54,6 +54,7 @@ const WholesalePortal = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [pin, setPin] = useState("");
   const [verifying, setVerifying] = useState(false);
+  const [isCheckingAuth, setIsCheckingAuth] = useState(true);
 
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
@@ -91,20 +92,37 @@ const WholesalePortal = () => {
     
     if (error || !data) {
       toast.error("Wholesale link invalid or expired.");
+      setIsCheckingAuth(false);
       return;
     }
-    setWholesaler(data as Wholesaler);
+    const w = data as Wholesaler;
+    setWholesaler(w);
+
+    // Check if we have a saved session for this portal
+    const savedPin = localStorage.getItem(`wholesale_auth_${slug}`);
+    if (savedPin && savedPin === (w.portal_pin || "0000")) {
+      setIsAuthenticated(true);
+      // Initiate all data fetches immediately
+      fetchProducts();
+      fetchTransactions(w.id);
+      fetchOrders(w.customer_phone);
+      fetchNotifications(w.id);
+    }
+    setIsCheckingAuth(false);
   };
 
   const handleLogin = () => {
     if (!wholesaler) return;
     setVerifying(true);
-    if (pin === (wholesaler.portal_pin || "0000")) {
+    const correctPin = wholesaler.portal_pin || "0000";
+    if (pin === correctPin) {
+      // Save session permanently
+      localStorage.setItem(`wholesale_auth_${slug}`, pin);
       setIsAuthenticated(true);
       fetchProducts();
-      fetchTransactions();
-      fetchOrders();
-      fetchNotifications();
+      fetchTransactions(wholesaler.id);
+      fetchOrders(wholesaler.customer_phone);
+      fetchNotifications(wholesaler.id);
       toast.success(`Welcome back, ${wholesaler.customer_name}`);
       setTimeout(() => setShowMarketing(true), 1500);
     } else {
@@ -126,20 +144,21 @@ const WholesalePortal = () => {
     setLoading(false);
   };
 
-  const fetchTransactions = async () => {
-    if (!wholesaler) return;
+  const fetchTransactions = async (id?: string) => {
+    const targetId = id || wholesaler?.id;
+    if (!targetId) return;
     const { data } = await supabase
       .from("credit_transactions")
       .select("*")
-      .eq("customer_credit_id", wholesaler.id)
+      .eq("customer_credit_id", targetId)
       .order("created_at", { ascending: false });
     setTransactions(data || []);
   };
 
-  const fetchOrders = async () => {
-    if (!wholesaler) return;
-    const phone = wholesaler.customer_phone;
-    const normalized = normalizeUgPhone(phone);
+  const fetchOrders = async (phone?: string) => {
+    const targetPhone = phone || wholesaler?.customer_phone;
+    if (!targetPhone) return;
+    const normalized = normalizeUgPhone(targetPhone);
     
     const { data } = await supabase
       .from("orders")
@@ -150,19 +169,27 @@ const WholesalePortal = () => {
           medicines(name)
         )
       `)
-      .or(`phone.eq.${phone},phone.eq.${normalized}`)
+      .or(`phone.eq.${targetPhone},phone.eq.${normalized}`)
       .order("created_at", { ascending: false });
     setOrders(data || []);
   };
 
-  const fetchNotifications = async () => {
-    if (!wholesaler) return;
+  const fetchNotifications = async (id?: string) => {
+    const targetId = id || wholesaler?.id;
+    if (!targetId) return;
     const { data } = await supabase
       .from("portal_notifications")
       .select("*")
-      .eq("wholesaler_id", wholesaler.id)
+      .eq("wholesaler_id", targetId)
       .order("created_at", { ascending: false });
     setNotifications(data || []);
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem(`wholesale_auth_${slug}`);
+    setIsAuthenticated(false);
+    setPin("");
+    toast.info("You have been logged out securely.");
   };
 
   const markNotificationsRead = async () => {
@@ -316,6 +343,17 @@ const WholesalePortal = () => {
   const unreadCount = notifications.filter(n => !n.is_read).length;
 
   // LOGIN SCREEN
+  if (isCheckingAuth) {
+    return (
+      <WholesaleLayout title="Loading Portal...">
+        <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-4">
+          <div className="h-12 w-12 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
+          <p className="text-muted-foreground animate-pulse">Verifying secure link...</p>
+        </div>
+      </WholesaleLayout>
+    );
+  }
+
   if (!isAuthenticated) {
     return (
       <WholesaleLayout title={wholesaler ? wholesaler.customer_name : "Portal Login"}>
@@ -347,13 +385,21 @@ const WholesalePortal = () => {
             <div className="flex-1"><p className="text-sm font-bold">Portal Live</p><p className="text-xs">Manage your wholesale relationship efficiently from this dashboard.</p></div>
           </div>
           
-          <div className="relative">
+          <div className="relative flex items-center gap-2">
             <button 
               onClick={() => { setShowNotifications(!showNotifications); markNotificationsRead(); }}
               className={`h-14 w-14 rounded-2xl flex items-center justify-center border transition-all ${unreadCount > 0 ? "bg-primary text-white border-primary shadow-lg shadow-primary/20 animate-pulse" : "bg-card border-border hover:bg-muted text-muted-foreground"}`}
             >
               <Bell className="h-6 w-6" />
               {unreadCount > 0 && <span className="absolute -top-1 -right-1 h-5 w-5 bg-destructive text-white rounded-full text-[10px] flex items-center justify-center border-2 border-background">{unreadCount}</span>}
+            </button>
+            
+            <button 
+              onClick={handleLogout}
+              className="h-14 w-14 rounded-2xl flex items-center justify-center border border-border bg-card hover:bg-destructive/10 hover:text-destructive transition-all text-muted-foreground"
+              title="Secure Logout"
+            >
+              <LogOut className="h-6 w-6" />
             </button>
             
             {showNotifications && (
