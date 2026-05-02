@@ -6,7 +6,8 @@ import {
   Search, ShoppingCart, Package, Plus, Minus, Trash2, 
   CheckCircle2, AlertCircle, ArrowRight, Pill, Lock, 
   User, History, CreditCard, LogOut, Info, Receipt, 
-  Truck, Clock, Bell, Wallet, MessageSquare, X, Smartphone
+  Truck, Clock, Bell, Wallet, MessageSquare, X, Smartphone, 
+  FileQuestion, Send
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -38,6 +39,14 @@ interface Wholesaler {
   portal_pin: string;
 }
 
+interface Notification {
+  id: string;
+  title: string;
+  message: string;
+  is_read: boolean;
+  created_at: string;
+}
+
 const WholesalePortal = () => {
   const { slug } = useParams();
   const [wholesaler, setWholesaler] = useState<Wholesaler | null>(null);
@@ -56,8 +65,15 @@ const WholesalePortal = () => {
   const [orders, setOrders] = useState<any[]>([]);
   const [paymentMethod, setPaymentMethod] = useState<"cash" | "credit" | "mobile_money">("cash");
 
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [showNotifications, setShowNotifications] = useState(false);
   const [selectedReceipt, setSelectedReceipt] = useState<any | null>(null);
   const [showMarketing, setShowMarketing] = useState(false);
+
+  // Product Request State
+  const [showRequestModal, setShowRequestModal] = useState(false);
+  const [requestItemName, setRequestItemName] = useState("");
+  const [requestQty, setRequestQty] = useState("");
 
   useEffect(() => {
     if (slug) {
@@ -87,8 +103,8 @@ const WholesalePortal = () => {
       fetchProducts();
       fetchTransactions();
       fetchOrders();
+      fetchNotifications();
       toast.success(`Welcome back, ${wholesaler.customer_name}`);
-      // Show marketing pop-up after login
       setTimeout(() => setShowMarketing(true), 1500);
     } else {
       toast.error("Incorrect PIN. Please try again.");
@@ -133,6 +149,44 @@ const WholesalePortal = () => {
       .eq("phone", wholesaler.customer_phone)
       .order("created_at", { ascending: false });
     setOrders(data || []);
+  };
+
+  const fetchNotifications = async () => {
+    if (!wholesaler) return;
+    const { data } = await supabase
+      .from("portal_notifications")
+      .select("*")
+      .eq("wholesaler_id", wholesaler.id)
+      .order("created_at", { ascending: false });
+    setNotifications(data || []);
+  };
+
+  const markNotificationsRead = async () => {
+    if (!wholesaler || notifications.filter(n => !n.is_read).length === 0) return;
+    await supabase
+      .from("portal_notifications")
+      .update({ is_read: true })
+      .eq("wholesaler_id", wholesaler.id);
+    setNotifications(prev => prev.map(n => ({ ...n, is_read: true })));
+  };
+
+  const submitProductRequest = async () => {
+    if (!wholesaler || !requestItemName) return;
+    setSubmitting(true);
+    const { error } = await supabase.from("product_requests").insert({
+      wholesaler_id: wholesaler.id,
+      item_name: requestItemName,
+      quantity: requestQty,
+    });
+    
+    if (error) toast.error("Failed to send request.");
+    else {
+      toast.success("Request sent to admin!");
+      setShowRequestModal(false);
+      setRequestItemName("");
+      setRequestQty("");
+    }
+    setSubmitting(false);
   };
 
   const filtered = products.filter(p => 
@@ -230,7 +284,6 @@ const WholesalePortal = () => {
           order_id: order.id,
         });
         
-        // Refresh local wholesaler state
         setWholesaler({ ...wholesaler, total_spent: newSpent, credit_balance: newBalance });
       }
 
@@ -255,6 +308,8 @@ const WholesalePortal = () => {
       default: return <Badge variant="outline">{status}</Badge>;
     }
   };
+
+  const unreadCount = notifications.filter(n => !n.is_read).length;
 
   // LOGIN SCREEN
   if (!isAuthenticated) {
@@ -281,14 +336,39 @@ const WholesalePortal = () => {
     <WholesaleLayout title={wholesaler?.customer_name || "Wholesale Portal"}>
       <div className="flex flex-col h-full space-y-6">
         
-        {/* Admin Notification Banner */}
-        <div className="bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 rounded-2xl p-4 flex items-center gap-4 text-blue-800 dark:text-blue-300">
-          <div className="h-10 w-10 rounded-full bg-blue-100 dark:bg-blue-900/50 flex items-center justify-center shrink-0">
-            <Bell className="h-5 w-5" />
+        {/* Header with Notifications */}
+        <div className="flex items-center justify-between gap-4">
+          <div className="bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 rounded-2xl p-4 flex items-center gap-4 text-blue-800 dark:text-blue-300 flex-1">
+            <div className="h-10 w-10 rounded-full bg-blue-100 dark:bg-blue-900/50 flex items-center justify-center shrink-0"><Bell className="h-5 w-5" /></div>
+            <div className="flex-1"><p className="text-sm font-bold">Portal Live</p><p className="text-xs">Manage your wholesale relationship efficiently from this dashboard.</p></div>
           </div>
-          <div className="flex-1">
-            <p className="text-sm font-bold">Announcement</p>
-            <p className="text-xs">Welcome to our new portal! You can now track your order status and view receipts in the "My Orders" tab.</p>
+          
+          <div className="relative">
+            <button 
+              onClick={() => { setShowNotifications(!showNotifications); markNotificationsRead(); }}
+              className={`h-14 w-14 rounded-2xl flex items-center justify-center border transition-all ${unreadCount > 0 ? "bg-primary text-white border-primary shadow-lg shadow-primary/20 animate-pulse" : "bg-card border-border hover:bg-muted text-muted-foreground"}`}
+            >
+              <Bell className="h-6 w-6" />
+              {unreadCount > 0 && <span className="absolute -top-1 -right-1 h-5 w-5 bg-destructive text-white rounded-full text-[10px] flex items-center justify-center border-2 border-background">{unreadCount}</span>}
+            </button>
+            
+            {showNotifications && (
+              <div className="absolute right-0 mt-3 w-[300px] bg-card border border-border rounded-2xl shadow-2xl z-50 overflow-hidden animate-in slide-in-from-top-2">
+                <div className="p-4 border-b border-border bg-muted/20 flex justify-between items-center">
+                  <h4 className="font-bold text-sm">Notifications</h4>
+                  <button onClick={() => setShowNotifications(false)}><X className="h-4 w-4" /></button>
+                </div>
+                <div className="max-h-[350px] overflow-auto divide-y divide-border">
+                  {notifications.length === 0 ? <p className="text-center py-8 text-xs text-muted-foreground italic">No new notifications</p> : notifications.map(n => (
+                    <div key={n.id} className={`p-4 hover:bg-muted/30 transition-colors ${!n.is_read ? "bg-primary/5" : ""}`}>
+                      <p className="text-xs font-bold">{n.title}</p>
+                      <p className="text-[11px] text-muted-foreground mt-1 leading-relaxed">{n.message}</p>
+                      <p className="text-[9px] text-muted-foreground mt-2">{new Date(n.created_at).toLocaleString()}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
@@ -329,10 +409,23 @@ const WholesalePortal = () => {
             <div className="lg:col-span-2 space-y-4">
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input placeholder="Search catalog..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9 h-12 rounded-xl" />
+                <Input placeholder="Search catalog..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9 h-12 rounded-xl shadow-sm" />
               </div>
+              
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {loading ? <div className="col-span-full py-20 text-center">Loading...</div> : filtered.map(p => (
+                {loading ? <div className="col-span-full py-20 text-center">Loading...</div> : 
+                 filtered.length === 0 ? (
+                   <div className="col-span-full bg-card rounded-3xl border-2 border-dashed border-border p-12 text-center space-y-6 animate-in fade-in zoom-in duration-300">
+                      <div className="h-20 w-20 bg-muted rounded-full flex items-center justify-center mx-auto text-muted-foreground"><FileQuestion className="h-10 w-10" /></div>
+                      <div>
+                        <h3 className="text-xl font-bold italic">Can't find what you're looking for?</h3>
+                        <p className="text-sm text-muted-foreground mt-2 max-w-sm mx-auto">It might be in our store but not listed on the portal yet. Request it below and we will add it to your order.</p>
+                      </div>
+                      <Button onClick={() => setShowRequestModal(true)} variant="outline" className="h-12 px-8 rounded-xl border-primary text-primary hover:bg-primary hover:text-white transition-all shadow-md shadow-primary/5">
+                        Request Item Now
+                      </Button>
+                   </div>
+                 ) : filtered.map(p => (
                   <div key={p.id} className="bg-card rounded-xl border border-border/50 p-4 flex flex-col justify-between hover:shadow-md transition-all group">
                     <div className="flex gap-4">
                       <div className="h-16 w-16 rounded-lg bg-muted flex items-center justify-center shrink-0 overflow-hidden">
@@ -441,35 +534,54 @@ const WholesalePortal = () => {
           </div>
         )}
 
+        {/* Product Request Modal */}
+        {showRequestModal && (
+          <div className="fixed inset-0 bg-black/50 z-[110] flex items-center justify-center p-4 overflow-auto backdrop-blur-sm animate-in fade-in duration-200">
+            <div className="bg-background rounded-[2rem] w-full max-w-sm shadow-2xl overflow-hidden border border-border">
+              <div className="p-6 bg-primary/5 border-b border-border flex justify-between items-center">
+                <h3 className="font-bold flex items-center gap-2 text-primary"><FileQuestion className="h-5 w-5" /> Request Item</h3>
+                <button onClick={() => setShowRequestModal(false)}><X className="h-4 w-4" /></button>
+              </div>
+              <div className="p-6 space-y-4">
+                <div className="space-y-1.5">
+                  <label className="text-[10px] font-bold uppercase text-muted-foreground ml-1">Item Name / Description</label>
+                  <Input placeholder="e.g. Panadol Tabs 1x10" value={requestItemName} onChange={(e) => setRequestItemName(e.target.value)} className="h-12 rounded-xl" />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-[10px] font-bold uppercase text-muted-foreground ml-1">Quantity Requested</label>
+                  <Input placeholder="e.g. 5 boxes" value={requestQty} onChange={(e) => setRequestQty(e.target.value)} className="h-12 rounded-xl" />
+                </div>
+                <Button className="w-full h-14 rounded-xl font-bold gap-2 shadow-lg shadow-primary/20" disabled={submitting || !requestItemName} onClick={submitProductRequest}>
+                  <Send className="h-4 w-4" /> {submitting ? "Sending..." : "Submit Request"}
+                </Button>
+                <p className="text-[10px] text-center text-muted-foreground">Admin will review and update you via notifications.</p>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Marketing Modal */}
         {showMarketing && (
           <div className="fixed inset-0 bg-black/70 backdrop-blur-md z-[100] flex items-center justify-center p-4 animate-in fade-in duration-500">
             <div className="bg-card border-2 border-primary/20 rounded-[2.5rem] w-full max-w-lg shadow-2xl relative overflow-hidden group">
               <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-primary via-blue-500 to-primary" />
               <button onClick={() => setShowMarketing(false)} className="absolute top-6 right-6 h-10 w-10 rounded-full bg-muted/50 flex items-center justify-center hover:bg-destructive hover:text-white transition-all z-10"><X className="h-5 w-5" /></button>
-              
               <div className="p-8 md:p-12 space-y-8">
                 <div className="flex flex-col items-center text-center space-y-4">
-                  <div className="h-20 w-20 bg-primary/10 rounded-[2rem] flex items-center justify-center rotate-6 group-hover:rotate-12 transition-transform duration-500 shadow-inner">
-                    <Smartphone className="h-10 w-10 text-primary" />
-                  </div>
+                  <div className="h-20 w-20 bg-primary/10 rounded-[2rem] flex items-center justify-center rotate-6 group-hover:rotate-12 transition-transform duration-500 shadow-inner"><Smartphone className="h-10 w-10 text-primary" /></div>
                   <div>
                     <Badge className="mb-2 bg-primary/10 text-primary border-none hover:bg-primary/20">Custom Solutions</Badge>
                     <h2 className="text-3xl font-black tracking-tight leading-tight">Want a custom system like this?</h2>
                     <p className="text-muted-foreground mt-3 text-lg">We build powerful, professional management systems tailored for your business.</p>
                   </div>
                 </div>
-
                 <div className="bg-muted/30 rounded-3xl p-6 space-y-4 border border-border/50">
                   <div className="flex items-center gap-4">
                     <div className="h-12 w-12 bg-background rounded-2xl flex items-center justify-center shadow-sm"><User className="h-6 w-6 text-primary" /></div>
                     <div><p className="text-[10px] font-bold uppercase text-muted-foreground">Developer</p><p className="font-bold text-lg">TennaHub Technologies Ltd</p></div>
                   </div>
-                  <Button className="w-full h-16 text-xl font-bold rounded-2xl gap-3 shadow-xl shadow-primary/20" onClick={() => window.open("tel:+256745368426", "_self")}>
-                    <MessageSquare className="h-6 w-6" /> Contact Us Now
-                  </Button>
+                  <Button className="w-full h-16 text-xl font-bold rounded-2xl gap-3 shadow-xl shadow-primary/20" onClick={() => window.open("tel:+256745368426", "_self")}><MessageSquare className="h-6 w-6" /> Contact Us Now</Button>
                 </div>
-                
                 <div className="text-center"><p className="text-sm font-medium text-muted-foreground">Call/WhatsApp: <span className="text-foreground font-black">+256 745 368 426</span></p></div>
               </div>
             </div>
