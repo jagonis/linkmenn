@@ -38,11 +38,14 @@ const SalesHistoryPage = () => {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = usePersistentState("saleshistory.search", "");
-  const [dateFrom, setDateFrom] = usePersistentState("saleshistory.dateFrom", () => {
+  const [dateFrom, setDateFrom] = usePersistentState("saleshistory.dateFrom.v3", () => {
     const d = new Date(); d.setDate(d.getDate() - 30);
-    return d.toISOString().split("T")[0];
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   });
-  const [dateTo, setDateTo] = usePersistentState("saleshistory.dateTo", () => new Date().toISOString().split("T")[0]);
+  const [dateTo, setDateTo] = usePersistentState("saleshistory.dateTo.v3", () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  });
   const [filterPayment, setFilterPayment] = usePersistentState("saleshistory.filterPayment", "");
   const [selectedSale, setSelectedSale] = useState<SaleRecord | null>(null);
 
