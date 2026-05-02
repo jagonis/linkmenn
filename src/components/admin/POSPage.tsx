@@ -109,6 +109,7 @@ const POSPage = () => {
   const [cart, setCart] = usePersistentState<CartItem[]>("pos.cart", []);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [roundingAdjustment, setRoundingAdjustment] = useState(0);
   const [barcodeInput, setBarcodeInput] = useState("");
   const barcodeRef = useRef<HTMLInputElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -411,13 +412,14 @@ const POSPage = () => {
     ));
   };
 
-  const total = cart.reduce((s, i) => s + getEffectivePrice(i.product, i.customPrice, i.sellingUnit) * i.quantity, 0);
+  const rawTotal = cart.reduce((s, i) => s + getEffectivePrice(i.product, i.customPrice, i.sellingUnit) * i.quantity, 0);
+  const total = rawTotal + roundingAdjustment;
   const creditToApply = Math.min(
     Math.max(0, parseFloat(applyCreditAmount) || 0),
     selectedCreditBalance ?? 0,
     total
   );
-  const amountDue = total - creditToApply;
+  const amountDue = Math.max(0, total - creditToApply);
   const isBackdated = saleDate !== new Date().toISOString().split("T")[0];
 
   // Auto-compute closing balance: opening + sale total − amount paid (unless user edited it)
@@ -457,6 +459,7 @@ const POSPage = () => {
     setCustomer({ name: "", phone: "", address: "", district: "Kampala", payment_method: "cash", payment_phone: "", notes: "" });
     setSelectedCreditBalance(null);
     setCustomerType("retail");
+    setRoundingAdjustment(0);
     toast.success(`Receipt held — ${held.label}`);
   }, [cart, customer, customerType, heldReceipts.length]);
 
@@ -501,6 +504,17 @@ const POSPage = () => {
         e.preventDefault();
         searchRef.current?.focus();
         return;
+      }
+      // F7 - Rounding adjustment
+      if (e.key === "F7" && checkoutOpen) {
+        e.preventDefault();
+        const input = window.prompt(`Rounding Adjustment\nCurrent Total: UGX ${Math.round(total).toLocaleString()}\nEnter desired final total:`, Math.round(total).toString());
+        if (input !== null) {
+          const desiredTotal = Number(input.replace(/,/g, ""));
+          if (!isNaN(desiredTotal)) {
+            setRoundingAdjustment(desiredTotal - rawTotal);
+          }
+        }
       }
       // Ctrl+S - Hold current receipt (save for later)
       if (e.ctrlKey && e.key === "s") {
@@ -767,7 +781,7 @@ const POSPage = () => {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [cart, checkoutOpen, submitting, customer, filtered, selectedProductIndex, showShortcuts, editingPriceId, editingQtyId, customerType, addToCartTracked, qtyBuffer, pastReceiptsOpen, holdCurrentReceipt, resumeHeldReceipt, heldReceipts, navigate]);
+  }, [cart, checkoutOpen, submitting, customer, filtered, selectedProductIndex, showShortcuts, editingPriceId, editingQtyId, customerType, addToCartTracked, qtyBuffer, pastReceiptsOpen, holdCurrentReceipt, resumeHeldReceipt, heldReceipts, navigate, total, rawTotal]);
 
   const loadPastReceipt = async (orderId: string) => {
     const { data: orderItems } = await supabase
@@ -946,6 +960,7 @@ const POSPage = () => {
       
       toast.success(`Order #${order.id.slice(0, 8)} completed!`);
       setCart([]); setCheckoutOpen(false); setSubmitting(false); checkoutInFlightRef.current = false;
+      setRoundingAdjustment(0);
       setCustomer({ name: "", phone: "", address: "", district: "Kampala", payment_method: "cash", payment_phone: "", notes: "" });
       setSelectedCreditBalance(null); setManualOpeningBalance(""); setManualClosingBalance(""); setClosingEdited(false);
 
@@ -957,7 +972,8 @@ const POSPage = () => {
           if (v) {
             await supabase.from("journal_lines").insert([
               { journal_id: v.id, account_name: "Cash/Bank", account_type: "asset", debit: customer.payment_method === "credit" ? 0 : amountDue, credit: 0, entry_date: saleDatetime },
-              { journal_id: v.id, account_name: "Sales Revenue", account_type: "income", debit: 0, credit: total, entry_date: saleDatetime },
+              { journal_id: v.id, account_name: "Sales Revenue", account_type: "income", debit: 0, credit: rawTotal, entry_date: saleDatetime },
+              { journal_id: v.id, account_name: "Rounding Adjustments", account_type: "expense", debit: roundingAdjustment < 0 ? Math.abs(roundingAdjustment) : 0, credit: roundingAdjustment > 0 ? roundingAdjustment : 0, entry_date: saleDatetime },
               { journal_id: v.id, account_name: "Accounts Receivable", account_type: "asset", debit: customer.payment_method === "credit" ? total : 0, credit: creditToApply, entry_date: saleDatetime }
             ] as any);
           }
@@ -1114,6 +1130,7 @@ const POSPage = () => {
           const noteLine = noteText ? `<br/><span class="item-note">${noteText} price</span>` : "";
           return `<div class="item-row"><span class="item-name">${i.product.name}${noteLine}</span><span class="item-qty">${qtyLabel}</span><span class="item-unit-price">@ UGX ${price.toLocaleString()}/${unitName}</span><span class="item-price">UGX ${(price * i.quantity).toLocaleString()}</span></div>`;
         }).join("")}
+        ${roundingAdjustment !== 0 ? `<div class="item-row"><span class="item-name">Rounding Adjustment</span><span class="item-qty">-</span><span class="item-unit-price">-</span><span class="item-price">UGX ${roundingAdjustment.toLocaleString()}</span></div>` : ""}
         ${(() => {
           const rxItems = items.filter(i => i.product.requires_prescription && prescriptionRules[i.product.id]?.length > 0);
           if (rxItems.length === 0) return "";
@@ -1384,7 +1401,7 @@ const POSPage = () => {
             </Badge>
             <Badge variant="secondary">{cart.length}</Badge>
             {cart.length > 0 && (
-              <button onClick={() => { setCart([]); setEditingSaleId(null); toast.success("Cart cleared"); }} className="text-muted-foreground hover:text-destructive" title="Clear cart (F3)">
+              <button onClick={() => { setCart([]); setEditingSaleId(null); setRoundingAdjustment(0); toast.success("Cart cleared"); }} className="text-muted-foreground hover:text-destructive" title="Clear cart (F3)">
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
             )}
@@ -1877,9 +1894,23 @@ const POSPage = () => {
                     </div>
                   );
                 })}
-                <div className="border-t border-border mt-2 pt-2 flex justify-between font-bold">
-                  <span>Total</span>
-                  <span>UGX {total.toLocaleString()}</span>
+                <div className="pt-2 border-t border-border mt-2 space-y-1">
+                  <div className="flex justify-between text-sm text-muted-foreground">
+                    <span>Subtotal</span>
+                    <span>UGX {rawTotal.toLocaleString()}</span>
+                  </div>
+                  
+                  {roundingAdjustment !== 0 && (
+                    <div className="flex justify-between text-xs font-bold text-amber-600 dark:text-amber-400">
+                      <span>Rounding (F7)</span>
+                      <span>{roundingAdjustment > 0 ? "+" : ""}{roundingAdjustment.toLocaleString()}</span>
+                    </div>
+                  )}
+
+                  <div className="flex justify-between font-black text-lg pt-1">
+                    <span>Total</span>
+                    <span className="text-primary">UGX {total.toLocaleString()}</span>
+                  </div>
                 </div>
               {creditToApply > 0 && (
                   <>
