@@ -112,7 +112,8 @@ const SalesReportPage = () => {
 
   // Revenue by payment method
   const mobileMoney = orders.filter(o => o.payment_method === "mobile_money").reduce((s, o) => s + o.total, 0);
-  const cashRevenue = orders.filter(o => o.payment_method !== "mobile_money").reduce((s, o) => s + o.total, 0);
+  const cashRevenue = orders.filter(o => o.payment_method === "cash").reduce((s, o) => s + o.total, 0);
+  const creditRevenue = orders.filter(o => o.payment_method === "credit").reduce((s, o) => s + o.total, 0);
 
   // Operating expenses (estimated)
   const operatingExpenses = totalRevenue * 0.15;
@@ -161,6 +162,7 @@ const SalesReportPage = () => {
             <tr><td>Sales Revenue</td><td style="text-align:right">${fmt(prevRevenue)}</td><td style="text-align:right">${fmt(totalRevenue)}</td><td style="text-align:right">${fmt(prevRevenue + totalRevenue)}</td></tr>
             <tr><td>&nbsp;&nbsp;Mobile Money</td><td style="text-align:right">—</td><td style="text-align:right">${fmt(mobileMoney)}</td><td style="text-align:right">${fmt(mobileMoney)}</td></tr>
             <tr><td>&nbsp;&nbsp;Cash</td><td style="text-align:right">—</td><td style="text-align:right">${fmt(cashRevenue)}</td><td style="text-align:right">${fmt(cashRevenue)}</td></tr>
+            <tr><td>&nbsp;&nbsp;Credit</td><td style="text-align:right">—</td><td style="text-align:right">${fmt(creditRevenue)}</td><td style="text-align:right">${fmt(creditRevenue)}</td></tr>
             <tr class="total"><td><strong>Total Revenue</strong></td><td style="text-align:right"><strong>${fmt(prevRevenue)}</strong></td><td style="text-align:right"><strong>${fmt(totalRevenue)}</strong></td><td style="text-align:right"><strong>${fmt(prevRevenue + totalRevenue)}</strong></td></tr>
             <tr><td colspan="4">&nbsp;</td></tr>
             <tr class="section"><td colspan="4"><strong>Cost of Goods Sold</strong></td></tr>
@@ -334,6 +336,12 @@ const SalesReportPage = () => {
                       <TableCell className="text-sm text-right text-muted-foreground">—</TableCell>
                       <TableCell className="text-sm text-right">{fmt(cashRevenue)}</TableCell>
                       <TableCell className="text-sm text-right">{fmt(cashRevenue)}</TableCell>
+                    </TableRow>
+                    <TableRow>
+                      <TableCell className="text-sm pl-10 text-muted-foreground">Credit</TableCell>
+                      <TableCell className="text-sm text-right text-muted-foreground">—</TableCell>
+                      <TableCell className="text-sm text-right">{fmt(creditRevenue)}</TableCell>
+                      <TableCell className="text-sm text-right">{fmt(creditRevenue)}</TableCell>
                     </TableRow>
                     <TableRow className="border-t-2 border-foreground/20">
                       <TableCell className="font-bold text-sm">Total Revenue</TableCell>

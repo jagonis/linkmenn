@@ -71,27 +71,6 @@ const OrdersPage = () => {
 
   useEffect(() => { fetchOrders(); }, []);
 
-  // Temporary fix for specific historical orders incorrectly labeled as 'cash'
-  useEffect(() => {
-    const fixSpecificOrders = async () => {
-      const idsToFix = ["27089377", "aa7afc37", "4166ea37"];
-      let fixedAny = false;
-      for (const pid of idsToFix) {
-        const { data } = await supabase.from("orders")
-          .select("id, payment_method")
-          .ilike("id", `${pid}%`)
-          .maybeSingle();
-        
-        if (data && (data.payment_method === "cash" || !data.payment_method)) {
-          await supabase.from("orders").update({ payment_method: "credit" } as any).eq("id", data.id);
-          fixedAny = true;
-        }
-      }
-      if (fixedAny) fetchOrders();
-    };
-    fixSpecificOrders();
-  }, []);
-
   const updateStatus = async (id: string, newStatus: string) => {
     const { error } = await supabase.from("orders").update({ status: newStatus }).eq("id", id);
     if (error) { toast.error(error.message); return; }
@@ -339,7 +318,7 @@ const OrdersPage = () => {
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-xs text-muted-foreground">
-                  {o.order_items.reduce((a, i) => a + i.quantity, 0)} items · {o.payment_method === "mobile_money" ? "MoMo" : o.payment_method === "credit" ? "Credit" : "COD"}
+                  {o.order_items.reduce((a, i) => a + i.quantity, 0)} items · {o.payment_method === "mobile_money" ? "MoMo" : o.payment_method === "credit" ? "Credit" : "Cash"}
                   {o.source === "pos" && " · POS"}
                 </span>
                 <span className="text-sm font-bold text-primary">UGX {o.total.toLocaleString()}</span>
@@ -381,7 +360,7 @@ const OrdersPage = () => {
                 <div><p className="text-muted-foreground text-xs">Customer</p><p className="font-medium">{selected.customer_name}</p></div>
                 <div><p className="text-muted-foreground text-xs">Phone</p><p className="font-medium">{selected.phone}</p></div>
                 <div><p className="text-muted-foreground text-xs">District</p><p className="font-medium">{selected.district}</p></div>
-                <div><p className="text-muted-foreground text-xs">Payment</p><p className="font-medium">{selected.payment_method === "mobile_money" ? "Mobile Money" : selected.payment_method === "credit" ? "Credit" : "COD"}</p></div>
+                <div><p className="text-muted-foreground text-xs">Payment</p><p className="font-medium">{selected.payment_method === "mobile_money" ? "Mobile Money" : selected.payment_method === "credit" ? "Credit" : "Cash"}</p></div>
               </div>
               <div><p className="text-muted-foreground text-xs">Address</p><p>{selected.address}</p></div>
               {selected.notes && <div><p className="text-muted-foreground text-xs">Notes</p><p>{selected.notes}</p></div>}

@@ -51,7 +51,7 @@ const SalesHistoryPage = () => {
     const [{ data: orders }, { data: prods }] = await Promise.all([
       supabase.from("orders")
         .select("*, order_items(quantity, unit_price, product_id)")
-        .in("status", ["processing", "dispatched", "delivered"])
+        .neq("status", "cancelled")
         .gte("created_at", dateFrom + "T00:00:00")
         .lte("created_at", dateTo + "T23:59:59")
         .order("created_at", { ascending: false }),

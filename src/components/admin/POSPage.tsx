@@ -1929,14 +1929,28 @@ const POSPage = () => {
 
               <div>
                 <label className="text-sm font-medium mb-1 block">Customer Name *</label>
-                <Input value={customer.name} onChange={(e) => { setCustomer({ ...customer, name: e.target.value }); setSelectedCreditBalance(null); }} placeholder="Walk-in Customer" autoFocus />
+                <Input 
+                  value={customer.name} 
+                  onChange={(e) => { 
+                    setCustomer(prev => ({ ...prev, name: e.target.value })); 
+                    setSelectedCreditBalance(null); 
+                  }} 
+                  placeholder="Walk-in Customer" 
+                  autoFocus 
+                />
               </div>
               <div>
                 <label className="text-sm font-medium mb-1 block">Phone *</label>
                 <Input
                   value={customer.phone}
-                  onChange={(e) => { setCustomer({ ...customer, phone: e.target.value }); setSelectedCreditBalance(null); }}
-                  onBlur={(e) => { const n = normalizeUgPhone(e.target.value); if (n && n !== customer.phone) setCustomer({ ...customer, phone: n }); }}
+                  onChange={(e) => { 
+                    setCustomer(prev => ({ ...prev, phone: e.target.value })); 
+                    setSelectedCreditBalance(null); 
+                  }}
+                  onBlur={(e) => { 
+                    const n = normalizeUgPhone(e.target.value); 
+                    if (n && n !== customer.phone) setCustomer(prev => ({ ...prev, phone: n })); 
+                  }}
                   placeholder="+256 7XX XXX XXX"
                 />
               </div>
@@ -1944,7 +1958,7 @@ const POSPage = () => {
                 <label className="text-sm font-medium mb-1 block">District</label>
                 <select
                   value={customer.district}
-                  onChange={(e) => setCustomer({ ...customer, district: e.target.value })}
+                  onChange={(e) => setCustomer(prev => ({ ...prev, district: e.target.value }))}
                   className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm"
                 >
                   {DISTRICTS.map((d) => <option key={d} value={d}>{d}</option>)}
@@ -1952,7 +1966,7 @@ const POSPage = () => {
               </div>
               <div>
                 <label className="text-sm font-medium mb-1 block">Address</label>
-                <Input value={customer.address} onChange={(e) => setCustomer({ ...customer, address: e.target.value })} placeholder="Optional" />
+                <Input value={customer.address} onChange={(e) => setCustomer(prev => ({ ...prev, address: e.target.value }))} placeholder="Optional" />
               </div>
               <div>
                 <label className="text-sm font-medium mb-1 block">Payment Method</label>
@@ -1960,11 +1974,12 @@ const POSPage = () => {
                   {[{ value: "cash", label: "💵 Cash", key: "1" }, { value: "mobile_money", label: "📱 MoMo", key: "2" }, { value: "credit", label: "📝 Credit", key: "3" }].map((m) => (
                     <button
                       key={m.value}
-                      onClick={() => setCustomer({ ...customer, payment_method: m.value })}
+                      type="button"
+                      onClick={() => setCustomer(prev => ({ ...prev, payment_method: m.value }))}
                       className={`flex-1 py-2 rounded-lg text-sm font-medium border transition-colors ${
                         customer.payment_method === m.value
-                          ? "border-primary bg-primary/10 text-primary"
-                          : "border-border hover:border-primary/50"
+                          ? "border-primary bg-primary/10 text-primary font-bold shadow-sm"
+                          : "border-border hover:border-primary/50 text-muted-foreground"
                       }`}
                     >
                       {m.label}
