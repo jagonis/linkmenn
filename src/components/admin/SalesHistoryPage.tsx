@@ -156,19 +156,29 @@ const SalesHistoryPage = () => {
     const { data: orderRx } = await supabase
       .from("order_prescriptions")
       .select("*")
-      .eq("order      // Parse metadata from notes if present
+      .eq("order_id", sale.id);
+
+    // Compute opening/closing balance from credit ledger + metadata
+    let openingBalance: number | null = null;
+    let closingBalance: number | null = null;
+    try {
+      const { data: credit } = await supabase
+        .from("customer_credits")
+        .select("id, credit_balance")
+        .eq("customer_phone", sale.phone)
+        .maybeSingle();
+
+      // Parse metadata from notes if present
       const manualBalMatch = sale.notes?.match(/\[Opening Bal: ([\d.-]+)\]/);
-      const roundingMatch = sale.notes?.match(/\[Rounding: ([+\d.-]+)\]/);
-      const extractedRounding = roundingMatch ? Number(roundingMatch[1]) : 0;
       const extractedOpening = manualBalMatch ? Number(manualBalMatch[1]) : null;
 
       if (extractedOpening !== null) {
         openingBalance = extractedOpening;
-        const cashPaid = sale.payment_method === "credit" ? 0 : sale.total; // Simplification for reprint
-        closingBalance = Math.max(0, openingBalance + sale.total - (sale.payment_method === "credit" ? 0 : sale.total));
-        // Actually, if it's credit, closing = opening + total. If it's cash, closing = opening (usually).
-        if (sale.payment_method === "credit") closingBalance = openingBalance + sale.total;
-        else closingBalance = openingBalance;
+        if (sale.payment_method === "credit") {
+          closingBalance = openingBalance + sale.total;
+        } else {
+          closingBalance = openingBalance;
+        }
       } else if (credit) {
         const { data: txns } = await supabase
           .from("credit_transactions")
@@ -179,22 +189,17 @@ const SalesHistoryPage = () => {
 
         const currentBalance = Number((credit as any).credit_balance) || 0;
         const allTxns = (txns as any[]) || [];
-
-        // Sum of all ledger deltas AFTER this sale's last txn (used to roll back to closing-at-time-of-sale)
         const saleTxnIndexes: number[] = [];
         allTxns.forEach((t, i) => { if (t.order_id === sale.id) saleTxnIndexes.push(i); });
 
         if (saleTxnIndexes.length > 0) {
           const lastSaleIdx = saleTxnIndexes[saleTxnIndexes.length - 1];
-          // Deltas after this sale's last txn — subtract from current balance to get closing-at-sale
           let postDelta = 0;
           for (let i = lastSaleIdx + 1; i < allTxns.length; i++) {
             const t = allTxns[i];
             postDelta += t.type === "purchase" ? Number(t.amount) : -Number(t.amount);
           }
           closingBalance = Math.max(0, currentBalance - postDelta);
-
-          // Sum this sale's own deltas
           let saleDelta = 0;
           for (const idx of saleTxnIndexes) {
             const t = allTxns[idx];
@@ -202,7 +207,6 @@ const SalesHistoryPage = () => {
           }
           openingBalance = Math.max(0, closingBalance - saleDelta);
         } else {
-          // No ledger entry for this sale (full cash sale or missing ledger)
           openingBalance = currentBalance;
           closingBalance = currentBalance;
         }
@@ -213,8 +217,6 @@ const SalesHistoryPage = () => {
 
     const roundingMatch = sale.notes?.match(/\[Rounding: ([+\d.-]+)\]/);
     const receiptRounding = roundingMatch ? Number(roundingMatch[1]) : 0;
-istory", e);
-    }
 
     const saleDate = new Date(sale.created_at);
     const payLabel = sale.payment_method === "cash" ? "💵 Cash" : sale.payment_method === "mobile_money" ? "📱 Mobile Money" : "📝 Credit";
