@@ -993,6 +993,7 @@ const POSPage = () => {
           for (const [productId, totalDeduction] of Object.entries(stockDeductions)) {
             const cartItem = cartSnapshotEarly.find(i => i.product.id === productId)!;
             let remaining = totalDeduction;
+
             const { data: batches } = await supabase
               .from("medicine_batches")
               .select("*")
@@ -1017,11 +1018,14 @@ const POSPage = () => {
           const manualOpen = bgManualOpen.trim() !== "" ? Number(bgManualOpen) : null;
           const manualClose = bgManualClose.trim() !== "" ? Number(bgManualClose) : null;
 
-          // Upsert customer credit
+          // Normalize phone for consistent lookup
+          const normalizedPhone = normalizeUgPhone(bgCustomer.phone) || bgCustomer.phone;
+
+          // Upsert customer credit - look for existing record by phone or name
           const { data: existingCredit } = await supabase
             .from("customer_credits")
             .select("*")
-            .eq("customer_phone", bgCustomer.phone)
+            .or(`customer_phone.eq.${normalizedPhone},customer_name.ilike.${bgCustomer.name}`)
             .maybeSingle();
 
           if (existingCredit) {
@@ -1071,7 +1075,7 @@ const POSPage = () => {
             const newBalance = manualClose !== null ? manualClose : computedBalance;
             const newPaid = totalSpent - newBalance;
             const { data: newCredit } = await supabase.from("customer_credits").insert({
-              customer_phone: bgCustomer.phone,
+              customer_phone: normalizedPhone,
               customer_name: bgCustomer.name,
               total_spent: totalSpent,
               credit_balance: newBalance,
