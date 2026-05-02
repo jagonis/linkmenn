@@ -887,6 +887,52 @@ const POSPage = () => {
       const { error: itemsErr } = await supabase.from("order_items").insert(items as any);
       if (itemsErr) throw itemsErr;
 
+      // ⚡ INSTANT UX: print receipt + close dialog + reset cart NOW.
+      // The remaining heavy work (FEFO batches, customer credits, ledger journals,
+      // prescriptions, notifications) runs in the background — the user sees a
+      // success in <1s without waiting for accounting writes to finish.
+      const cartSnapshotEarly = [...cart] as CartItem[];
+      const openingForReceiptEarly = manualOpeningBalance.trim() !== "" ? Number(manualOpeningBalance) : selectedCreditBalance;
+      const prescriptionRulesEarly: Record<string, any[]> = {};
+      Object.entries(selectedPrescriptions).forEach(([productId, sp]) => {
+        prescriptionRulesEarly[productId] = [{ ...sp.rule, timing_notes: sp.customTiming || sp.rule.timing_notes }];
+      });
+      toast.success(`Order #${order.id.slice(0, 8)} created!${isBackdated ? " (Backdated)" : ""}`);
+      try {
+        printReceipt(order.id, customer.name, cartSnapshotEarly, total, customer.payment_method, creditToApply, amountDue, openingForReceiptEarly, lastPaymentInfo, prescriptionRulesEarly);
+        lastReceiptRef.current = () => printReceipt(order.id, customer.name, cartSnapshotEarly, total, customer.payment_method, creditToApply, amountDue, openingForReceiptEarly, lastPaymentInfo, prescriptionRulesEarly);
+      } catch (e) { console.warn("print failed", e); }
+      // Capture values needed by background block before resetting
+      const bgCustomer = { ...customer };
+      const bgEditingSaleId = editingSaleId;
+      const bgManualOpen = manualOpeningBalance;
+      const bgManualClose = manualClosingBalance;
+      const bgCreditToApply = creditToApply;
+      const bgAmountDue = amountDue;
+      const bgCustomerType = customerType;
+      const bgSelectedPrescriptions = { ...selectedPrescriptions };
+      const bgPreservedPurchaseAt = preservedPurchaseAt;
+      const bgPreservedPaymentAt = preservedPaymentAt;
+      // Reset UI immediately
+      setEditingSaleId(null);
+      setCart([]);
+      setCheckoutOpen(false);
+      setCustomer({ name: "", phone: "", address: "", district: "Kampala", payment_method: "cash", payment_phone: "", notes: "" });
+      setSelectedCreditBalance(null);
+      setLastPaymentInfo(null);
+      setCustomerSearch("");
+      setApplyCreditAmount("");
+      setManualOpeningBalance("");
+      setManualClosingBalance("");
+      setClosingEdited(false);
+      setCustomerType("retail");
+      setSelectedPrescriptions({});
+      setDoctorLicense("");
+      setSaleDate(new Date().toISOString().split("T")[0]);
+      setSaleTime(`${String(new Date().getHours()).padStart(2, "0")}:${String(new Date().getMinutes()).padStart(2, "0")}`);
+      setSubmitting(false);
+      checkoutInFlightRef.current = false;
+
       // FEFO batch deduction - aggregate stock usage per product
       const stockDeductions: Record<string, number> = {};
       for (const i of cart) {
