@@ -322,7 +322,8 @@ const CustomerCreditsPage = () => {
                     onClick={() => {
                       const link = `${window.location.origin}/wholesale/${c.portal_slug}`;
                       const msg = `Hello ${c.customer_name}, welcome to our Wholesale Portal! 📦\n\nYou can now place orders and view your statements directly at:\n${link}\n\nYour secure Access PIN is: *${c.portal_pin || "0000"}*\n\nPlease keep this PIN safe. Thank you!`;
-                      window.open(`https://wa.me/${c.customer_phone.replace(/\D/g, "")}?text=${encodeURIComponent(msg)}`, "_blank");
+                      const phone = c.customer_phone.replace(/\D/g, "");
+                      window.open(`https://wa.me/${phone.startsWith("256") ? phone : "256" + (phone.startsWith("0") ? phone.slice(1) : phone)}?text=${encodeURIComponent(msg)}`, "_blank");
                     }}
                     title="Send Wholesale Portal Invite"
                   >

@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import WholesaleLayout from "./WholesaleLayout";
+import { normalizeUgPhone } from "@/lib/phone";
 
 interface Product {
   id: string;
@@ -137,6 +138,9 @@ const WholesalePortal = () => {
 
   const fetchOrders = async () => {
     if (!wholesaler) return;
+    const phone = wholesaler.customer_phone;
+    const normalized = normalizeUgPhone(phone);
+    
     const { data } = await supabase
       .from("orders")
       .select(`
@@ -146,7 +150,7 @@ const WholesalePortal = () => {
           medicines(name)
         )
       `)
-      .eq("phone", wholesaler.customer_phone)
+      .or(`phone.eq.${phone},phone.eq.${normalized}`)
       .order("created_at", { ascending: false });
     setOrders(data || []);
   };
