@@ -216,7 +216,7 @@ const OrdersPage = () => {
         .header-logo { width: 100%; max-height: 220px; object-fit: contain; display: block; padding: 6px 0; }
         .meta { margin-bottom: 14px; font-size: 12px; border-bottom: 1px dashed #ccc; padding-bottom: 10px; }
         .meta-row { display: flex; padding: 2px 0; }
-        .meta-label { color: #000; font-weight: 700; margin-right: 4px; }
+        .meta-label { color: #666; font-weight: 700; margin-right: 4px; }
         .meta-value { font-weight: 900; color: #000; }
         .items-header { display: flex; justify-content: space-between; font-size: 11px; font-weight: 900; text-transform: uppercase; padding: 8px 0; border-bottom: 1px dashed #000; }
         .item-row { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid #333; font-size: 12px; }
@@ -235,14 +235,15 @@ const OrdersPage = () => {
         @media print { .no-print { display: none !important; } }
       </style></head><body>
         <div class="header">
-          ${settings.logoUrl ? `<img class="header-logo" src="${settings.logoUrl}" alt="${settings.businessName}" />` : `<h1 style="font-size:20px;font-weight:900;">${settings.businessName}</h1>`}
+          ${settings.logoUrl ? `<img class="header-logo" src="${settings.logoUrl}" alt="${settings.businessName}" />` : `<h1 style="font-size:20px;font-weight:900;margin:0;">${settings.businessName}</h1>`}
+          ${settings.tagline ? `<p style="font-size:10px;font-weight:800;margin-top:2px;text-transform:uppercase;">${settings.tagline}</p>` : ""}
+          <p style="font-size:10px;font-weight:700;margin-top:2px;">${settings.address}</p>
+          <p style="font-size:10px;font-weight:700;">${settings.phone} ${settings.email ? `· ${settings.email}` : ""}</p>
         </div>
         <div class="meta">
           <div class="meta-row"><span class="meta-label">Order</span><span class="meta-value">#${o.id.slice(0, 8).toUpperCase()}</span></div>
           <div class="meta-row"><span class="meta-label">Customer</span><span class="meta-value">${o.customer_name}</span></div>
           <div class="meta-row"><span class="meta-label">Phone</span><span class="meta-value">${o.phone || "—"}</span></div>
-          <div class="meta-row"><span class="meta-label">District</span><span class="meta-value">${o.district || "—"}</span></div>
-          <div class="meta-row"><span class="meta-label">Address</span><span class="meta-value">${o.address || "—"}</span></div>
           <div class="meta-row"><span class="meta-label">Date</span><span class="meta-value">${orderDate.toLocaleString("en-UG", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}</span></div>
           <div class="meta-row"><span class="meta-label">Status</span><span class="meta-value">${o.status.toUpperCase()}</span></div>
           <div class="meta-row"><span class="meta-label">Payment</span><span class="meta-value">${payLabel}</span></div>
