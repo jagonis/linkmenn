@@ -1,8 +1,6 @@
-import { createContext, useContext, useState, useEffect, useRef, useCallback, ReactNode } from "react";
+import { createContext, useContext, useState, useEffect, useRef, ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Session, User } from "@supabase/supabase-js";
-
-const IDLE_TIMEOUT_MS = 15 * 60 * 1000; // 15 minutes of inactivity
 
 interface AuthContextType {
   session: Session | null;
@@ -22,30 +20,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
   const initialLoadDone = useRef(false);
-  const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const resetIdleTimer = useCallback(() => {
-    if (idleTimer.current) clearTimeout(idleTimer.current);
-    idleTimer.current = setTimeout(async () => {
-      const { data: { session: currentSession } } = await supabase.auth.getSession();
-      if (currentSession) {
-        await supabase.auth.signOut();
-        setIsAdmin(false);
-      }
-    }, IDLE_TIMEOUT_MS);
-  }, []);
-
-  useEffect(() => {
-    if (!user) return;
-    const events = ["mousedown", "keydown", "scroll", "touchstart", "mousemove"];
-    const handler = () => resetIdleTimer();
-    events.forEach((e) => window.addEventListener(e, handler, { passive: true }));
-    resetIdleTimer();
-    return () => {
-      events.forEach((e) => window.removeEventListener(e, handler));
-      if (idleTimer.current) clearTimeout(idleTimer.current);
-    };
-  }, [user, resetIdleTimer]);
 
   useEffect(() => {
     const syncAdminState = async (nextSession: Session | null) => {

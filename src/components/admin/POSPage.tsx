@@ -892,6 +892,7 @@ const POSPage = () => {
         address: customer.address || "Walk-in",
         notes: customer.notes ? `${customer.notes}${creditToApply > 0 ? ` | Credit applied: UGX ${creditToApply.toLocaleString()}` : ""}${isBackdated ? ` | Backdated sale` : ""}${editingSaleId ? ` | Edited` : ""}` : (creditToApply > 0 ? `Credit applied: UGX ${creditToApply.toLocaleString()}` : (isBackdated ? "Backdated sale" : (editingSaleId ? "Edited" : null))),
         total,
+        payment_method: customer.payment_method,
         status: "delivered",
         source: "pos",
       } as any;
