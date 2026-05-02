@@ -816,15 +816,10 @@ const POSPage = () => {
     }
     if (cart.length === 0) return;
 
-    // Normalize phone numbers to +256 format before storing
+    // Normalize phone numbers to +256 format
     const normalizedPhone = normalizeUgPhone(customer.phone);
     const normalizedPayPhone = customer.payment_phone ? normalizeUgPhone(customer.payment_phone) : "";
-    if (normalizedPhone !== customer.phone || normalizedPayPhone !== customer.payment_phone) {
-      setCustomer({ ...customer, phone: normalizedPhone, payment_phone: normalizedPayPhone });
-    }
-    customer.phone = normalizedPhone;
-    customer.payment_phone = normalizedPayPhone;
-
+    
     const hasControlled = cart.some(i => i.product.requires_prescription);
     if (hasControlled && !doctorLicense.trim()) {
       toast.error("Doctor's License Number is required for prescription items");
@@ -833,366 +828,149 @@ const POSPage = () => {
 
     setSubmitting(true);
     checkoutInFlightRef.current = true;
+
     try {
       const saleDatetime = new Date(`${saleDate}T${saleTime}:00`).toISOString();
+      const currentOrderId = editingSaleId || null;
       let preservedPurchaseAt: string | null = null;
       let preservedPaymentAt: string | null = null;
 
-      // If editing an existing sale: reverse its previous effects so we update in place (no duplicate)
-      if (editingSaleId) {
-        // 1. Restore stock from previous order_items
-        const { data: oldItems } = await supabase
-          .from("order_items")
-          .select("product_id, quantity")
-          .eq("order_id", editingSaleId);
+      // 1. Handle Editing (Reverse previous effects)
+      if (currentOrderId) {
+        const { data: oldItems } = await supabase.from("order_items").select("product_id, quantity").eq("order_id", currentOrderId);
         if (oldItems) {
-          const restoreMap: Record<string, number> = {};
-          for (const it of oldItems as any[]) {
-            if (it.product_id) restoreMap[it.product_id] = (restoreMap[it.product_id] || 0) + it.quantity;
-          }
-          for (const [pid, qty] of Object.entries(restoreMap)) {
-            const { data: prod } = await supabase.from("medicines").select("stock").eq("id", pid).single();
-            if (prod) await supabase.from("medicines").update({ stock: ((prod as any).stock || 0) + qty }).eq("id", pid);
+          for (const item of oldItems) {
+            const { data: prod } = await supabase.from("medicines").select("stock").eq("id", item.product_id).single();
+            if (prod) await supabase.from("medicines").update({ stock: (prod.stock || 0) + item.quantity }).eq("id", item.product_id);
           }
         }
-        // 2. Reverse customer_credits totals tied to this order's previous credit_transactions
-        const { data: oldTxns } = await supabase
-          .from("credit_transactions")
-          .select("customer_credit_id, type, amount, created_at")
-          .eq("order_id", editingSaleId)
-          .order("created_at", { ascending: true });
-        if (oldTxns && oldTxns.length) {
-          const creditId = (oldTxns[0] as any).customer_credit_id;
-          for (const t of oldTxns as any[]) {
-            if (t.type === "purchase" && !preservedPurchaseAt) preservedPurchaseAt = t.created_at;
-            if (t.type === "payment" && !preservedPaymentAt) preservedPaymentAt = t.created_at;
-          }
+        const { data: oldTxns } = await supabase.from("credit_transactions").select("*").eq("order_id", currentOrderId);
+        if (oldTxns && oldTxns.length > 0) {
+          const creditId = oldTxns[0].customer_credit_id;
+          let spentAdj = 0, paidAdj = 0;
+          oldTxns.forEach(t => {
+            if (t.type === "purchase") { spentAdj += t.amount; if (!preservedPurchaseAt) preservedPurchaseAt = t.created_at; }
+            else { paidAdj += t.amount; if (!preservedPaymentAt) preservedPaymentAt = t.created_at; }
+          });
           const { data: cc } = await supabase.from("customer_credits").select("*").eq("id", creditId).single();
           if (cc) {
-            let spentAdj = 0, paidAdj = 0;
-            for (const t of oldTxns as any[]) {
-              if (t.type === "purchase") spentAdj += Number(t.amount);
-              else paidAdj += Number(t.amount);
-            }
-            const newSpent = Math.max(0, ((cc as any).total_spent || 0) - spentAdj);
-            const newPaid = Math.max(0, ((cc as any).total_paid || 0) - paidAdj);
             await supabase.from("customer_credits").update({
-              total_spent: newSpent,
-              total_paid: newPaid,
-              credit_balance: newSpent - newPaid,
-              total_purchases: Math.max(0, ((cc as any).total_purchases || 1) - 1),
+              total_spent: Math.max(0, cc.total_spent - spentAdj),
+              total_paid: Math.max(0, cc.total_paid - paidAdj),
+              credit_balance: Math.max(0, (cc.total_spent - spentAdj) - (cc.total_paid - paidAdj)),
+              total_purchases: Math.max(0, (cc.total_purchases || 1) - 1)
             } as any).eq("id", creditId);
           }
+          await supabase.from("credit_transactions").delete().eq("order_id", currentOrderId);
         }
-        // 3. Delete old line items, prescriptions, and credit transactions
-        await supabase.from("credit_transactions").delete().eq("order_id", editingSaleId);
-        await supabase.from("order_items").delete().eq("order_id", editingSaleId);
-        await supabase.from("order_prescriptions").delete().eq("order_id", editingSaleId);
+        await supabase.from("order_items").delete().eq("order_id", currentOrderId);
+        await supabase.from("order_prescriptions").delete().eq("order_id", currentOrderId);
       }
 
-      const orderPayload = {
-        user_id: user!.id,
-        customer_name: customer.name,
-        phone: customer.phone,
-        address: customer.address || "Walk-in",
-        notes: customer.notes ? `${customer.notes}${creditToApply > 0 ? ` | Credit applied: UGX ${creditToApply.toLocaleString()}` : ""}${isBackdated ? ` | Backdated sale` : ""}${editingSaleId ? ` | Edited` : ""}` : (creditToApply > 0 ? `Credit applied: UGX ${creditToApply.toLocaleString()}` : (isBackdated ? "Backdated sale" : (editingSaleId ? "Edited" : null))),
-        total,
-        payment_method: customer.payment_method,
-        status: "delivered",
-        source: "pos",
-      } as any;
+      // 2. Create/Update Order
+      const { data: order, error: orderErr } = currentOrderId 
+        ? await supabase.from("orders").update({
+            customer_name: customer.name, phone: normalizedPhone, address: customer.address || "Walk-in", total, payment_method: customer.payment_method, updated_at: new Date().toISOString()
+          } as any).eq("id", currentOrderId).select().single()
+        : await supabase.from("orders").insert({
+            user_id: user!.id, customer_name: customer.name, phone: normalizedPhone, address: customer.address || "Walk-in", total, payment_method: customer.payment_method, source: "pos", status: "delivered", created_at: saleDatetime
+          } as any).select().single();
 
-      let order: any;
-      let orderErr: any;
-      if (editingSaleId) {
-        const res = await supabase.from("orders").update({ ...orderPayload, updated_at: new Date().toISOString() }).eq("id", editingSaleId).select().single();
-        order = res.data; orderErr = res.error;
+      if (orderErr || !order) throw orderErr || new Error("Order creation failed");
+
+      // 3. Items and Stock (Main thread)
+      const orderItems = cart.map(i => ({ order_id: order.id, product_id: i.product.id, quantity: i.quantity, unit_price: getEffectivePrice(i.product, i.customPrice, i.sellingUnit), custom_unit_price: i.customPrice }));
+      await supabase.from("order_items").insert(orderItems as any);
+
+      for (const item of cart) {
+        const stockToDeduct = item.sellingUnit ? item.quantity / item.sellingUnit.perFullUnit : item.quantity;
+        let remaining = stockToDeduct;
+        const { data: batches } = await supabase.from("medicine_batches").select("*").eq("medicine_id", item.product.id).gt("qty_remaining", 0).order("expiry_date", { ascending: true });
+        if (batches) {
+          for (const b of batches) {
+            if (remaining <= 0) break;
+            const deduct = Math.min(remaining, b.qty_remaining);
+            await supabase.from("medicine_batches").update({ qty_remaining: b.qty_remaining - deduct } as any).eq("id", b.id);
+            remaining -= deduct;
+          }
+        }
+        await supabase.from("medicines").update({ stock: item.product.stock - stockToDeduct }).eq("id", item.product.id);
+      }
+
+      // 4. Balance and Customer (Main thread)
+      const manualOpen = manualOpeningBalance.trim() !== "" ? Number(manualOpeningBalance) : null;
+      const manualClose = manualClosingBalance.trim() !== "" ? Number(manualClosingBalance) : null;
+      const { data: records } = await supabase.from("customer_credits").select("*").or(`customer_phone.eq.${normalizedPhone},customer_name.eq."${customer.name}"`);
+      const existing = records?.find(c => c.customer_phone === normalizedPhone) || records?.[0];
+
+      let creditId = existing?.id;
+      if (existing) {
+        const newSpent = existing.total_spent + total;
+        const paidNow = customer.payment_method === "credit" ? 0 : amountDue;
+        const totalPaid = existing.total_paid + creditToApply + paidNow;
+        const balance = manualClose !== null ? manualClose : (newSpent - totalPaid);
+        const finalPaid = newSpent - balance;
+
+        await supabase.from("customer_credits").update({
+          total_spent: newSpent, total_paid: finalPaid, credit_balance: balance, customer_name: customer.name, last_purchase_date: saleDatetime, total_purchases: (existing.total_purchases || 0) + 1
+        } as any).eq("id", existing.id);
       } else {
-        const res = await supabase.from("orders").insert({ ...orderPayload, created_at: saleDatetime } as any).select().single();
-        order = res.data; orderErr = res.error;
+        const opening = manualOpen !== null ? manualOpen : 0;
+        const totalSpent = total + opening;
+        const paidNow = customer.payment_method === "credit" ? 0 : amountDue;
+        const balance = manualClose !== null ? manualClose : (totalSpent - (paidNow + creditToApply));
+        const finalPaid = totalSpent - balance;
+
+        const { data: nc } = await supabase.from("customer_credits").insert({
+          customer_name: customer.name, customer_phone: normalizedPhone, total_spent: totalSpent, total_paid: finalPaid, credit_balance: balance, customer_type: customerType, total_purchases: 1, last_purchase_date: saleDatetime, notes: manualOpen !== null ? `Opening: UGX ${manualOpen.toLocaleString()}` : null
+        } as any).select().single();
+        if (nc) creditId = nc.id;
       }
 
-      if (orderErr) throw orderErr;
+      if (creditId) {
+        await supabase.from("credit_transactions").insert({ customer_credit_id: creditId, type: "purchase", amount: total, description: `POS Sale #${order.id.slice(0, 8)}`, order_id: order.id, created_at: preservedPurchaseAt || saleDatetime } as any);
+        const actualPaid = (creditToApply || 0) + (customer.payment_method === "credit" ? 0 : amountDue);
+        if (actualPaid > 0) await supabase.from("credit_transactions").insert({ customer_credit_id: creditId, type: "payment", amount: actualPaid, description: `Payment for #${order.id.slice(0, 8)}`, order_id: order.id, created_at: preservedPaymentAt || saleDatetime } as any);
+      }
 
-      const items = cart.map((i) => {
-        const effectivePrice = getEffectivePrice(i.product, i.customPrice, i.sellingUnit);
-        return {
-          order_id: order.id,
-          product_id: i.product.id,
-          quantity: i.quantity,
-          unit_price: effectivePrice,
-          custom_unit_price: i.customPrice !== null ? i.customPrice : (
-            i.sellingUnit ? effectivePrice : (customerType === "wholesale" && i.product.wholesale_price > 0 ? i.product.wholesale_price : null)
-          ),
-        };
-      });
+      // 5. Prescriptions
+      const prescriptionInserts = Object.entries(selectedPrescriptions).map(([pid, sp]) => ({
+        order_id: order.id, product_id: pid, disease: sp.rule.disease, symptoms: sp.rule.symptoms, dosage: sp.rule.dosage, instructions: sp.rule.instructions, timing_notes: sp.customTiming || sp.rule.timing_notes, age_range: (sp.rule.age_min || sp.rule.age_max) ? `${sp.rule.age_min || 0}–${sp.rule.age_max || '120+'}` : null
+      }));
+      if (prescriptionInserts.length > 0) await supabase.from("order_prescriptions").insert(prescriptionInserts as any);
 
-      const { error: itemsErr } = await supabase.from("order_items").insert(items as any);
-      if (itemsErr) throw itemsErr;
-
-      // ⚡ INSTANT UX: print receipt + close dialog + reset cart NOW.
-      // The remaining heavy work (FEFO batches, customer credits, ledger journals,
-      // prescriptions, notifications) runs in the background — the user sees a
-      // success in <1s without waiting for accounting writes to finish.
-      const cartSnapshotEarly = [...cart] as CartItem[];
-      const openingForReceiptEarly = manualOpeningBalance.trim() !== "" ? Number(manualOpeningBalance) : selectedCreditBalance;
-      const prescriptionRulesEarly: Record<string, any[]> = {};
-      Object.entries(selectedPrescriptions).forEach(([productId, sp]) => {
-        prescriptionRulesEarly[productId] = [{ ...sp.rule, timing_notes: sp.customTiming || sp.rule.timing_notes }];
-      });
-      const customerTypeEarly = customerType;
-      const saleDateEarly = saleDate;
-      const saleTimeEarly = saleTime;
-      toast.success(`Order #${order.id.slice(0, 8)} created!${isBackdated ? " (Backdated)" : ""}`);
-      try {
-        lastReceiptRef.current = () => printReceipt(order.id, customer.name, cartSnapshotEarly, total, customer.payment_method, creditToApply, amountDue, openingForReceiptEarly, lastPaymentInfo, prescriptionRulesEarly, customerTypeEarly, saleDateEarly, saleTimeEarly);
-        printReceipt(order.id, customer.name, cartSnapshotEarly, total, customer.payment_method, creditToApply, amountDue, openingForReceiptEarly, lastPaymentInfo, prescriptionRulesEarly, customerTypeEarly, saleDateEarly, saleTimeEarly);
-      } catch (e) { console.warn("print failed", e); }
-      // Capture values needed by background block before resetting
-      const bgCustomer = { ...customer };
-      const bgEditingSaleId = editingSaleId;
-      const bgManualOpen = manualOpeningBalance;
-      const bgManualClose = manualClosingBalance;
-      const bgCreditToApply = creditToApply;
-      const bgAmountDue = amountDue;
-      const bgCustomerType = customerType;
-      const bgSelectedPrescriptions = { ...selectedPrescriptions };
-      const bgPreservedPurchaseAt = preservedPurchaseAt;
-      const bgPreservedPaymentAt = preservedPaymentAt;
-      // Reset UI immediately
-      setEditingSaleId(null);
-      setCart([]);
-      setCheckoutOpen(false);
+      // 6. UI Wrap-up
+      const cartSnapshot = [...cart];
+      const openingForReceipt = manualOpen !== null ? manualOpen : (selectedCreditBalance ?? 0);
+      printReceipt(order.id, customer.name, cartSnapshot, total, customer.payment_method, creditToApply, amountDue, openingForReceipt, lastPaymentInfo, {}, customerType, saleDate, saleTime);
+      
+      toast.success(`Order #${order.id.slice(0, 8)} completed!`);
+      setCart([]); setCheckoutOpen(false); setSubmitting(false); checkoutInFlightRef.current = false;
       setCustomer({ name: "", phone: "", address: "", district: "Kampala", payment_method: "cash", payment_phone: "", notes: "" });
-      setSelectedCreditBalance(null);
-      setLastPaymentInfo(null);
-      setCustomerSearch("");
-      setApplyCreditAmount("");
-      setManualOpeningBalance("");
-      setManualClosingBalance("");
-      setClosingEdited(false);
-      setCustomerType("retail");
-      setSelectedPrescriptions({});
-      setDoctorLicense("");
-      setSaleDate(new Date().toISOString().split("T")[0]);
-      setSaleTime(`${String(new Date().getHours()).padStart(2, "0")}:${String(new Date().getMinutes()).padStart(2, "0")}`);
-      setSubmitting(false);
-      checkoutInFlightRef.current = false;
+      setSelectedCreditBalance(null); setManualOpeningBalance(""); setManualClosingBalance(""); setClosingEdited(false);
 
-      // 🔄 BACKGROUND: heavy follow-up writes (FEFO stock, customer credit, ledger).
-      // The UI is already closed and a receipt is in the user's hands. If any of
-      // this fails we surface a toast but the sale itself is already recorded.
+      // 7. Background: Accounting, Notifications & Refresh
       (async () => {
         try {
-          // FEFO batch deduction
-          const stockDeductions: Record<string, number> = {};
-          for (const i of cartSnapshotEarly) {
-            const stockUsed = i.sellingUnit ? i.quantity / i.sellingUnit.perFullUnit : i.quantity;
-            stockDeductions[i.product.id] = (stockDeductions[i.product.id] || 0) + stockUsed;
+          const vn = `SV-${order.id.slice(0, 8).toUpperCase()}`;
+          const { data: v } = await supabase.from("journals").insert({ voucher_number: vn, voucher_type: "sales", party_name: customer.name, total_amount: total, reference_id: order.id, voucher_date: saleDatetime, created_by: user!.id } as any).select().single();
+          if (v) {
+            await supabase.from("journal_lines").insert([
+              { journal_id: v.id, account_name: "Cash/Bank", account_type: "asset", debit: customer.payment_method === "credit" ? 0 : amountDue, credit: 0, entry_date: saleDatetime },
+              { journal_id: v.id, account_name: "Sales Revenue", account_type: "income", debit: 0, credit: total, entry_date: saleDatetime },
+              { journal_id: v.id, account_name: "Accounts Receivable", account_type: "asset", debit: customer.payment_method === "credit" ? total : 0, credit: creditToApply, entry_date: saleDatetime }
+            ] as any);
           }
-          for (const [productId, totalDeduction] of Object.entries(stockDeductions)) {
-            const cartItem = cartSnapshotEarly.find(i => i.product.id === productId)!;
-            let remaining = totalDeduction;
-
-            const { data: batches } = await supabase
-              .from("medicine_batches")
-              .select("*")
-              .eq("medicine_id", productId)
-              .gt("qty_remaining", 0)
-              .order("expiry_date", { ascending: true });
-            if (batches && batches.length > 0) {
-              for (const batch of batches) {
-                if (remaining <= 0) break;
-                const batchExpiry = new Date((batch as any).expiry_date);
-                if (batchExpiry < new Date()) continue;
-                const deduct = Math.min(remaining, (batch as any).qty_remaining);
-                await supabase.from("medicine_batches").update({
-                  qty_remaining: (batch as any).qty_remaining - deduct,
-                } as any).eq("id", (batch as any).id);
-                remaining -= deduct;
-              }
-            }
-            await supabase.from("medicines").update({ stock: cartItem.product.stock - totalDeduction }).eq("id", productId);
-          }
-
-          const manualOpen = bgManualOpen.trim() !== "" ? Number(bgManualOpen) : null;
-          const manualClose = bgManualClose.trim() !== "" ? Number(bgManualClose) : null;
-
-          // Normalize phone for consistent lookup
-          const normalizedPhone = normalizeUgPhone(bgCustomer.phone) || bgCustomer.phone;
-
-          // Upsert customer credit - look for existing record by phone or name
-          const { data: existingCredit } = await supabase
-            .from("customer_credits")
-            .select("*")
-            .or(`customer_phone.eq.${normalizedPhone},customer_name.ilike.${bgCustomer.name}`)
-            .maybeSingle();
-
-          if (existingCredit) {
-            const isCreditPayment = bgCustomer.payment_method === "credit";
-            const newSpent = (existingCredit as any).total_spent + total;
-            const cashPaid = isCreditPayment ? 0 : bgAmountDue;
-            const computedPaid = (existingCredit as any).total_paid + bgCreditToApply + cashPaid;
-            const computedBalance = newSpent - computedPaid;
-            const newBalance = manualClose !== null ? manualClose : computedBalance;
-            const newPaid = manualClose !== null ? newSpent - manualClose : computedPaid;
-            const prevPurchases = (existingCredit as any).total_purchases || 0;
-            await supabase.from("customer_credits").update({
-              total_spent: newSpent,
-              total_paid: newPaid,
-              credit_balance: newBalance,
-              customer_name: bgCustomer.name,
-              customer_type: bgCustomerType,
-              total_purchases: prevPurchases + 1,
-              last_purchase_date: saleDatetime,
-            } as any).eq("id", (existingCredit as any).id);
-
-            await supabase.from("credit_transactions").insert({
-              customer_credit_id: (existingCredit as any).id,
-              type: "purchase",
-              amount: total,
-              description: `POS Sale #${order.id.slice(0, 8)} - ${cartSnapshotEarly.length} items${bgCustomerType === "wholesale" ? " (Wholesale)" : ""}${isBackdated ? ` [Backdated: ${saleDate}]` : ""}${manualClose !== null ? ` [Manual balance set: UGX ${manualClose.toLocaleString()}]` : ""}`,
-              order_id: order.id,
-              ...(bgPreservedPurchaseAt ? { created_at: bgPreservedPurchaseAt } : (isBackdated ? { created_at: saleDatetime } : {})),
-            } as any);
-
-            if (bgCreditToApply > 0) {
-              await supabase.from("credit_transactions").insert({
-                customer_credit_id: (existingCredit as any).id,
-                type: "payment",
-                amount: bgCreditToApply,
-                description: `Credit applied to order #${order.id.slice(0, 8)}`,
-                order_id: order.id,
-                ...(bgPreservedPaymentAt ? { created_at: bgPreservedPaymentAt } : (isBackdated ? { created_at: saleDatetime } : {})),
-              } as any);
-            }
-          } else {
-            const isCreditPayment = bgCustomer.payment_method === "credit";
-            const cashPaid = bgCreditToApply + (isCreditPayment ? 0 : bgAmountDue);
-            const openingDebt = manualOpen !== null ? manualOpen : 0;
-            const totalSpent = total + openingDebt;
-            const computedBalance = openingDebt + total - cashPaid;
-            const newBalance = manualClose !== null ? manualClose : computedBalance;
-            const newPaid = totalSpent - newBalance;
-            const { data: newCredit } = await supabase.from("customer_credits").insert({
-              customer_phone: normalizedPhone,
-              customer_name: bgCustomer.name,
-              total_spent: totalSpent,
-              credit_balance: newBalance,
-              total_paid: newPaid,
-              customer_type: bgCustomerType,
-              total_purchases: 1,
-              last_purchase_date: saleDatetime,
-              notes: manualOpen !== null ? `Opening balance set to UGX ${manualOpen.toLocaleString()} on first sale` : null,
-            } as any).select().single();
-
-            if (newCredit) {
-              await supabase.from("credit_transactions").insert({
-                customer_credit_id: (newCredit as any).id,
-                type: "purchase",
-                amount: total,
-                description: `POS Sale #${order.id.slice(0, 8)} - ${cartSnapshotEarly.length} items${manualOpen !== null ? ` [Opening: UGX ${manualOpen.toLocaleString()}]` : ""}${manualClose !== null ? ` [Closing: UGX ${manualClose.toLocaleString()}]` : ""}`,
-                order_id: order.id,
-                ...(bgPreservedPurchaseAt ? { created_at: bgPreservedPurchaseAt } : (isBackdated ? { created_at: saleDatetime } : {})),
-              } as any);
-            }
-          }
-
-          const prescriptionInserts = Object.entries(bgSelectedPrescriptions).map(([productId, sp]) => ({
-            order_id: order.id,
-            product_id: productId,
-            disease: sp.rule.disease,
-            symptoms: sp.rule.symptoms || null,
-            dosage: sp.rule.dosage,
-            instructions: sp.rule.instructions || null,
-            timing_notes: sp.customTiming || sp.rule.timing_notes || null,
-            age_range: (sp.rule.age_min || sp.rule.age_max) ? `${sp.rule.age_min || 0}–${sp.rule.age_max || '120+'}` : null,
-          }));
-          if (prescriptionInserts.length > 0) {
-            await supabase.from("order_prescriptions").insert(prescriptionInserts as any);
-          }
-
-          // Ledger / journal
-          try {
-            const voucherNumber = `SV-${order.id.slice(0, 8).toUpperCase()}`;
-            let voucherId: string | null = null;
-            if (bgEditingSaleId) {
-              const { data: existingVouchers } = await supabase
-                .from("journals")
-                .select("id, created_at")
-                .eq("reference_id", order.id)
-                .order("created_at", { ascending: true });
-              if (existingVouchers && existingVouchers.length > 0) {
-                voucherId = (existingVouchers[0] as any).id;
-                const duplicateVoucherIds = (existingVouchers as any[]).slice(1).map((v) => v.id);
-                if (duplicateVoucherIds.length > 0) {
-                  await supabase.from("journal_lines").delete().in("journal_id", duplicateVoucherIds);
-                  await supabase.from("voucher_items").delete().in("voucher_id", duplicateVoucherIds);
-                  await supabase.from("journals").delete().in("id", duplicateVoucherIds);
-                }
-                await supabase.from("journal_lines").delete().eq("journal_id", voucherId);
-                await supabase.from("voucher_items").delete().eq("voucher_id", voucherId);
-                await supabase.from("journals").update({
-                  voucher_number: voucherNumber,
-                  voucher_type: "sales",
-                  party_name: bgCustomer.name,
-                  party_phone: bgCustomer.phone,
-                  narration: `POS Sale - ${cartSnapshotEarly.length} items`,
-                  total_amount: total,
-                  created_by: user!.id,
-                  voucher_date: saleDatetime,
-                  updated_at: new Date().toISOString(),
-                } as any).eq("id", voucherId);
-              }
-            }
-            if (!voucherId) {
-              const { data: voucher } = await supabase.from("journals").insert({
-                voucher_number: voucherNumber,
-                voucher_type: "sales",
-                party_name: bgCustomer.name,
-                party_phone: bgCustomer.phone,
-                narration: `POS Sale - ${cartSnapshotEarly.length} items`,
-                total_amount: total,
-                reference_id: order.id,
-                created_by: user!.id,
-                voucher_date: saleDatetime,
-              } as any).select().single();
-              voucherId = (voucher as any)?.id ?? null;
-            }
-            if (voucherId) {
-              await supabase.from("journal_lines").insert([
-                { journal_id: voucherId, account_name: "Cash/Bank", account_type: "asset", debit: bgAmountDue, credit: 0, narration: `Sale to ${bgCustomer.name}`, entry_date: saleDatetime },
-                { journal_id: voucherId, account_name: "Sales Revenue", account_type: "income", debit: 0, credit: total, narration: `Sale to ${bgCustomer.name}`, entry_date: saleDatetime },
-                ...(bgCreditToApply > 0 ? [{ journal_id: voucherId, account_name: "Accounts Receivable", account_type: "asset", debit: 0, credit: bgCreditToApply, narration: `Credit applied`, entry_date: saleDatetime }] : []),
-                ...(bgCustomer.payment_method === "credit" ? [{ journal_id: voucherId, account_name: "Accounts Receivable", account_type: "asset", debit: total, credit: 0, narration: `Credit sale to ${bgCustomer.name}`, entry_date: saleDatetime }] : []),
-              ] as any);
-            }
-          } catch (ledgerErr) { console.error("Ledger auto-entry failed:", ledgerErr); }
-
-          // In-app notification
-          try {
-            const itemCount = cartSnapshotEarly.reduce((s: number, i: any) => s + i.quantity, 0);
-            await supabase.from("notifications").insert({
-              type: bgEditingSaleId ? "info" : "sale",
-              title: bgEditingSaleId ? "Sale updated" : "New sale completed",
-              message: `${bgCustomer.name || "Walk-in"} • ${itemCount} item${itemCount === 1 ? "" : "s"} • UGX ${Math.round(total).toLocaleString()} (${bgCustomer.payment_method})${bgCustomer.payment_method === "credit" ? ` • Outstanding: UGX ${Math.round(bgAmountDue).toLocaleString()}` : ""}`,
-              related_order_id: order.id,
-              metadata: { total, payment_method: bgCustomer.payment_method, items: itemCount },
-            });
-          } catch (e) { console.warn("notif insert failed", e); }
-
-          // Refresh product list in background so stock badges update
-          const { data: prods } = await supabase.from("medicines").select("id, name, price, wholesale_price, buying_price, stock, unit, pieces_per_unit, unit_description, unit_prices, requires_prescription, category_id, product_code").eq("is_active", true).order("name");
-          setProducts((prods as Product[]) || []);
-        } catch (bgErr: any) {
-          console.error("Background sale processing failed:", bgErr);
-          toast.error("Sale recorded but background sync had an issue: " + (bgErr.message || "unknown"));
-        }
+          const ic = cartSnapshot.reduce((s, i) => s + i.quantity, 0);
+          await supabase.from("notifications").insert({ type: "sale", title: "New sale completed", message: `${customer.name || "Walk-in"} • ${ic} items • UGX ${Math.round(total).toLocaleString()}`, related_order_id: order.id });
+          const { data: p } = await supabase.from("medicines").select("*").eq("is_active", true).order("name");
+          if (p) setProducts(p as Product[]);
+        } catch (e) { console.warn("Background tasks failed", e); }
       })();
+
     } catch (err: any) {
-      toast.error(err.message || "Failed to create order");
-      setSubmitting(false);
-      checkoutInFlightRef.current = false;
+      toast.error(err.message || "Checkout failed");
+      setSubmitting(false); checkoutInFlightRef.current = false;
     }
   };
 
