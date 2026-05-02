@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Search, CreditCard, Phone, User, X, History, ArrowUpRight, ArrowDownLeft, Wallet, Bell, Link as LinkIcon, Lock as LockIcon, Copy, MessageCircle } from "lucide-react";
+import { Search, CreditCard, Phone, User, X, History, ArrowUpRight, ArrowDownLeft, Wallet, Bell, Link as LinkIcon, Lock as LockIcon, Copy, MessageCircle, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -49,6 +49,11 @@ const CustomerCreditsPage = () => {
   const [waCustomer, setWaCustomer] = useState<CustomerCredit | null>(null);
   const [waVars, setWaVars] = useState<TemplateVariables>({});
   const [waCategory, setWaCategory] = useState<"reminder" | "statement">("reminder");
+  
+  const [editDetailsOpen, setEditDetailsOpen] = useState(false);
+  const [editName, setEditName] = useState("");
+  const [editPhone, setEditPhone] = useState("");
+  const [editPin, setEditPin] = useState("");
 
   const fetchCustomers = async () => {
     setLoading(true);
@@ -301,6 +306,15 @@ const CustomerCreditsPage = () => {
                   </Badge>
                 </div>
                 <div className="flex gap-1">
+                  <Button size="sm" variant="outline" className="text-blue-600 border-blue-200" onClick={() => { 
+                    setSelectedCustomer(c);
+                    setEditName(c.customer_name);
+                    setEditPhone(c.customer_phone);
+                    setEditPin(c.portal_pin || "");
+                    setEditDetailsOpen(true);
+                  }} title="Edit details">
+                    <Pencil className="h-4 w-4" />
+                  </Button>
                   <Button size="sm" variant="outline" onClick={() => viewAccount(c)} title="View account">
                     <History className="h-4 w-4" />
                   </Button>
@@ -333,6 +347,49 @@ const CustomerCreditsPage = () => {
               </div>
             </div>
           ))}
+        </div>
+      )}
+
+      {/* Edit Customer Details Modal */}
+      {editDetailsOpen && selectedCustomer && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="bg-background rounded-[2rem] w-full max-w-sm shadow-2xl overflow-hidden border border-border">
+            <div className="p-6 bg-primary/5 border-b border-border flex justify-between items-center">
+              <h3 className="font-bold flex items-center gap-2 text-primary"><Pencil className="h-5 w-5" /> Edit Customer</h3>
+              <button onClick={() => setEditDetailsOpen(false)}><X className="h-4 w-4" /></button>
+            </div>
+            <div className="p-6 space-y-4">
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-bold uppercase text-muted-foreground ml-1">Customer Name</label>
+                <Input value={editName} onChange={(e) => setEditName(e.target.value)} className="h-12 rounded-xl" />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-bold uppercase text-muted-foreground ml-1">Phone Number</label>
+                <Input value={editPhone} onChange={(e) => setEditPhone(e.target.value)} className="h-12 rounded-xl" />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-[10px] font-bold uppercase text-muted-foreground ml-1">Portal PIN (4 Digits)</label>
+                <Input maxLength={4} value={editPin} onChange={(e) => setEditPin(e.target.value)} className="h-12 rounded-xl font-mono text-lg" placeholder="0000" />
+              </div>
+              <div className="pt-2 flex gap-2">
+                <Button variant="outline" className="flex-1 h-12 rounded-xl" onClick={() => setEditDetailsOpen(false)}>Cancel</Button>
+                <Button className="flex-1 h-12 rounded-xl font-bold" onClick={async () => {
+                  const { error } = await supabase.from("customer_credits").update({
+                    customer_name: editName,
+                    customer_phone: editPhone,
+                    portal_pin: editPin
+                  }).eq("id", selectedCustomer.id);
+                  
+                  if (error) toast.error("Failed to update customer");
+                  else {
+                    toast.success("Customer details updated");
+                    setEditDetailsOpen(false);
+                    fetchCustomers();
+                  }
+                }}>Save Changes</Button>
+              </div>
+            </div>
+          </div>
         </div>
       )}
 
