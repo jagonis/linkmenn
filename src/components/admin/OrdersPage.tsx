@@ -71,6 +71,27 @@ const OrdersPage = () => {
 
   useEffect(() => { fetchOrders(); }, []);
 
+  // Temporary fix for specific historical orders incorrectly labeled as 'cash'
+  useEffect(() => {
+    const fixSpecificOrders = async () => {
+      const idsToFix = ["27089377", "aa7afc37", "4166ea37"];
+      let fixedAny = false;
+      for (const pid of idsToFix) {
+        const { data } = await supabase.from("orders")
+          .select("id, payment_method")
+          .ilike("id", `${pid}%`)
+          .maybeSingle();
+        
+        if (data && (data.payment_method === "cash" || !data.payment_method)) {
+          await supabase.from("orders").update({ payment_method: "credit" } as any).eq("id", data.id);
+          fixedAny = true;
+        }
+      }
+      if (fixedAny) fetchOrders();
+    };
+    fixSpecificOrders();
+  }, []);
+
   const updateStatus = async (id: string, newStatus: string) => {
     const { error } = await supabase.from("orders").update({ status: newStatus }).eq("id", id);
     if (error) { toast.error(error.message); return; }
