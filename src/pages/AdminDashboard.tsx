@@ -40,7 +40,7 @@ const DashboardOverview = () => {
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [stats, setStats] = useState({
     revenue: 0, pending: 0, lowStock: 0, monthRevenue: 0,
-    cashRevenue: 0, momoRevenue: 0,
+    cashRevenue: 0, momoRevenue: 0, creditRevenue: 0,
     totalCredit: 0, outstandingBalance: 0, creditCustomers: 0,
     inventoryValue: 0, inventoryCost: 0, profitMargin: 0, expiringValue: 0,
   });
@@ -92,6 +92,7 @@ const DashboardOverview = () => {
         monthRevenue: monthOrders.reduce((s, o) => s + o.total, 0),
         cashRevenue: dayOrders.filter(o => o.payment_method === "cash").reduce((s, o) => s + o.total, 0),
         momoRevenue: dayOrders.filter(o => o.payment_method === "mobile_money").reduce((s, o) => s + o.total, 0),
+        creditRevenue: dayOrders.filter(o => o.payment_method === "credit").reduce((s, o) => s + o.total, 0),
         totalCredit: credits.reduce((s, c) => s + c.total_spent, 0),
         outstandingBalance: credits.reduce((s, c) => s + Math.max(0, c.credit_balance), 0),
         creditCustomers: credits.filter(c => c.credit_balance > 0).length,
@@ -143,6 +144,7 @@ const DashboardOverview = () => {
           { label: "Day's Sales", value: `UGX ${stats.revenue.toLocaleString()}`, icon: DollarSign, color: "text-primary" },
           { label: "Cash Received", value: `UGX ${stats.cashRevenue.toLocaleString()}`, icon: Banknote, color: "text-primary" },
           { label: "Mobile Money", value: `UGX ${stats.momoRevenue.toLocaleString()}`, icon: Smartphone, color: "text-primary" },
+          { label: "Credit Sales (Day)", value: `UGX ${stats.creditRevenue.toLocaleString()}`, icon: Wallet, color: "text-destructive" },
           { label: "Monthly Revenue", value: `UGX ${stats.monthRevenue.toLocaleString()}`, icon: TrendingUp, color: "text-primary" },
           { label: "Pending Orders", value: stats.pending, icon: Clock, color: "text-warning" },
           { label: "Low Stock Items", value: stats.lowStock, icon: AlertTriangle, color: "text-destructive" },
