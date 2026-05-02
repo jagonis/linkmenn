@@ -69,6 +69,21 @@ interface CustomerSuggestion {
 const DISTRICTS = [
   "Kampala", "Wakiso", "Mukono", "Jinja", "Mbarara", "Gulu", "Lira",
   "Mbale", "Fort Portal", "Masaka", "Entebbe", "Arua", "Soroti", "Kabale",
+  "Tororo", "Busia", "Iganga", "Luweero", "Kayunga", "Mpigi", "Butambala",
+  "Gomba", "Mityana", "Mubende", "Kiboga", "Kyankwanzi", "Nakaseke", "Nakasongola",
+  "Kyenjojo", "Kyegegwa", "Kamwenge", "Bundibugyo", "Ntoroko", "Kasese", "Hoima",
+  "Masindi", "Buliisa", "Kiryandongo", "Kibaale", "Kagadi", "Kakumiro", "Ibanda",
+  "Isingiro", "Kiruhura", "Lyantonde", "Bushenyi", "Buhweju", "Mitooma", "Sheema",
+  "Rubirizi", "Kanungu", "Kisoro", "Rukungiri", "Ntungamo", "Kabale", "Rubanda",
+  "Rukiga", "Adjumani", "Agago", "Alebtong", "Amolatar", "Amudat", "Amuru",
+  "Apac", "Budaka", "Bududa", "Bugiri", "Bukedea", "Bukomansimbi", "Bukwo",
+  "Bulambuli", "Busia", "Butaleja", "Buvuma", "Buyende", "Dokolo", "Gulu",
+  "Iganga", "Jinja", "Kaabong", "Kalangala", "Kaliro", "Kalungu", "Kamuli",
+  "Kapchorwa", "Katakwi", "Kibuku", "Kiryandongo", "Kitgum", "Koboko", "Kole",
+  "Kotido", "Kumi", "Kween", "Kyotera", "Lamwo", "Lwengo", "Manafwa", "Maracha",
+  "Mayuge", "Mbale", "Moyo", "Mubende", "Namayingo", "Namisindwa", "Namutumba",
+  "Napak", "Nebbi", "Ngora", "Nwoya", "Obongi", "Omoro", "Otuke", "Oyam",
+  "Pader", "Pakwach", "Pallisa", "Rakai", "Sembabule", "Sironko", "Yumbe", "Zombo"
 ];
 
 interface HeldReceipt {
@@ -128,6 +143,8 @@ const POSPage = () => {
   const [manualOpeningBalance, setManualOpeningBalance] = usePersistentState<string>("pos.openingBal", "");
   const [manualClosingBalance, setManualClosingBalance] = usePersistentState<string>("pos.closingBal", "");
   const [closingEdited, setClosingEdited] = useState(false);
+  const [selectedCustomerIndex, setSelectedCustomerIndex] = useState(-1);
+  const customerSearchRef = useRef<HTMLInputElement>(null);
 
   const [saleDate, setSaleDate] = useState(() => new Date().toISOString().split("T")[0]);
   const [saleTime, setSaleTime] = useState(() => {
@@ -253,6 +270,7 @@ const POSPage = () => {
         .limit(5);
       setCustomerSuggestions((data as CustomerSuggestion[]) || []);
       setShowSuggestions(true);
+      setSelectedCustomerIndex(-1);
     };
     const timer = setTimeout(searchCustomers, 300);
     return () => clearTimeout(timer);
@@ -718,6 +736,25 @@ const POSPage = () => {
           toast.success(`Added ${filtered[selectedProductIndex].name}`);
           setSearch("");
           searchRef.current?.blur();
+          return;
+        }
+      }
+
+      // When customer search is focused, arrow keys navigate suggestions
+      if (isInput && target === customerSearchRef.current && showSuggestions) {
+        if (e.key === "ArrowDown") {
+          e.preventDefault();
+          setSelectedCustomerIndex(prev => Math.min(prev + 1, customerSuggestions.length - 1));
+          return;
+        }
+        if (e.key === "ArrowUp") {
+          e.preventDefault();
+          setSelectedCustomerIndex(prev => Math.max(prev - 1, 0));
+          return;
+        }
+        if (e.key === "Enter" && selectedCustomerIndex >= 0 && selectedCustomerIndex < customerSuggestions.length) {
+          e.preventDefault();
+          selectCustomer(customerSuggestions[selectedCustomerIndex]);
           return;
         }
       }
@@ -1774,6 +1811,7 @@ const POSPage = () => {
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input
+                    ref={customerSearchRef}
                     value={customerSearch}
                     onChange={(e) => setCustomerSearch(e.target.value)}
                     onFocus={() => customerSuggestions.length > 0 && setShowSuggestions(true)}
@@ -1788,7 +1826,9 @@ const POSPage = () => {
                       <button
                         key={c.customer_phone}
                         onMouseDown={() => selectCustomer(c)}
-                        className="w-full text-left px-3 py-2.5 hover:bg-accent transition-colors border-b border-border last:border-0"
+                        className={`w-full text-left px-3 py-2.5 transition-colors border-b border-border last:border-0 ${
+                          customerSuggestions.indexOf(c) === selectedCustomerIndex ? "bg-accent" : "hover:bg-accent"
+                        }`}
                       >
                         <div className="flex justify-between items-center">
                           <div>
