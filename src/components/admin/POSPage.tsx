@@ -505,16 +505,44 @@ const POSPage = () => {
         searchRef.current?.focus();
         return;
       }
-      // F7 - Rounding adjustment
-      if (e.key === "F7" && checkoutOpen) {
+      // F7 - Rounding adjustment (Ugandan Currency)
+      if (e.key === "F7") {
         e.preventDefault();
-        const input = window.prompt(`Rounding Adjustment\nCurrent Total: UGX ${Math.round(total).toLocaleString()}\nEnter desired final total:`, Math.round(total).toString());
+        const currentTotal = Math.round(rawTotal + roundingAdjustment);
+        const nearest500 = Math.round(rawTotal / 500) * 500;
+        const nearest1000 = Math.round(rawTotal / 1000) * 1000;
+        
+        const input = window.prompt(
+          `Rounding Adjustment (UGX)\n` +
+          `Raw Total: ${rawTotal.toLocaleString()}\n` +
+          `Current Total: ${currentTotal.toLocaleString()}\n\n` +
+          `Quick Rounding Options:\n` +
+          `- Type '500' for nearest 500 (UGX ${nearest500.toLocaleString()})\n` +
+          `- Type '1000' for nearest 1000 (UGX ${nearest1000.toLocaleString()})\n` +
+          `- Type '0' to reset rounding\n` +
+          `- Or enter any final amount:`,
+          currentTotal.toString()
+        );
+
         if (input !== null) {
-          const desiredTotal = Number(input.replace(/,/g, ""));
-          if (!isNaN(desiredTotal)) {
-            setRoundingAdjustment(desiredTotal - rawTotal);
+          const val = input.trim().toLowerCase();
+          if (val === '500') {
+            setRoundingAdjustment(nearest500 - rawTotal);
+            toast.success(`Rounded to nearest 500: UGX ${nearest500.toLocaleString()}`);
+          } else if (val === '1000') {
+            setRoundingAdjustment(nearest1000 - rawTotal);
+            toast.success(`Rounded to nearest 1000: UGX ${nearest1000.toLocaleString()}`);
+          } else if (val === '0') {
+            setRoundingAdjustment(0);
+            toast.info("Rounding reset");
+          } else {
+            const desiredTotal = Number(val.replace(/,/g, ""));
+            if (!isNaN(desiredTotal)) {
+              setRoundingAdjustment(desiredTotal - rawTotal);
+            }
           }
         }
+        return;
       }
       // Ctrl+S - Hold current receipt (save for later)
       if (e.ctrlKey && e.key === "s") {
@@ -2087,6 +2115,7 @@ const POSPage = () => {
                 ["F3", "Clear entire cart"],
                 ["F5", "Reprint last receipt"],
                 ["F4", "Toggle Retail / Wholesale"],
+                ["F7", "Rounding Adjustment (UGX)"],
                 ["F8", "Open checkout"],
                 ["F9", "Complete sale & print"],
                 ["F10", "Show / hide this help"],
