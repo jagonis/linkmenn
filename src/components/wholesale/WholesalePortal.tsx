@@ -6,7 +6,7 @@ import {
   Search, ShoppingCart, Package, Plus, Minus, Trash2, 
   CheckCircle2, AlertCircle, ArrowRight, Pill, Lock, 
   User, History, CreditCard, LogOut, Info, Receipt, 
-  Truck, Clock, Bell, Wallet, MessageSquare
+  Truck, Clock, Bell, Wallet, MessageSquare, X, Smartphone
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -57,6 +57,7 @@ const WholesalePortal = () => {
   const [paymentMethod, setPaymentMethod] = useState<"cash" | "credit" | "mobile_money">("cash");
 
   const [selectedReceipt, setSelectedReceipt] = useState<any | null>(null);
+  const [showMarketing, setShowMarketing] = useState(false);
 
   useEffect(() => {
     if (slug) {
@@ -87,6 +88,8 @@ const WholesalePortal = () => {
       fetchTransactions();
       fetchOrders();
       toast.success(`Welcome back, ${wholesaler.customer_name}`);
+      // Show marketing pop-up after login
+      setTimeout(() => setShowMarketing(true), 1500);
     } else {
       toast.error("Incorrect PIN. Please try again.");
       setPin("");
@@ -383,7 +386,6 @@ const WholesalePortal = () => {
             </div>
           </div>
         ) : activeTab === "orders" ? (
-          /* Orders Tab */
           <div className="bg-card rounded-2xl border border-border overflow-hidden">
             <div className="p-5 border-b border-border bg-muted/20"><h3 className="font-bold text-lg">My Orders</h3><p className="text-xs text-muted-foreground">Track status and view receipts</p></div>
             <div className="overflow-x-auto">
@@ -404,7 +406,6 @@ const WholesalePortal = () => {
             </div>
           </div>
         ) : (
-          /* Statement Tab with Opening/Closing Balance */
           <div className="bg-card rounded-2xl border border-border overflow-hidden">
             <div className="p-6 border-b border-border bg-primary/5 flex justify-between items-center">
               <div><h3 className="font-black text-xl">Account Statement</h3><p className="text-xs text-muted-foreground">Financial summary of your account</p></div>
@@ -413,14 +414,10 @@ const WholesalePortal = () => {
                 <p className="text-xl font-black text-primary">UGX {wholesaler?.credit_balance.toLocaleString()}</p>
               </div>
             </div>
-            
             <div className="p-4 bg-muted/20 border-b border-border flex justify-between items-center">
                <div className="text-xs font-bold text-muted-foreground flex items-center gap-2"><Clock className="h-3 w-3" /> Statement Period: Lifetime</div>
-               <div className="text-xs font-black bg-white dark:bg-black px-3 py-1.5 rounded-lg border border-border shadow-sm">
-                  Opening Balance: <span className="text-primary">UGX 0</span>
-               </div>
+               <div className="text-xs font-black bg-white dark:bg-black px-3 py-1.5 rounded-lg border border-border shadow-sm">Opening Balance: <span className="text-primary">UGX 0</span></div>
             </div>
-
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead className="bg-muted/10 text-left border-b border-border"><tr className="text-[10px] uppercase tracking-wider text-muted-foreground"><th className="px-6 py-3">Date</th><th className="px-6 py-3">Reference</th><th className="px-6 py-3">Description</th><th className="px-6 py-3 text-right">Debit (+)</th><th className="px-6 py-3 text-right">Credit (-)</th></tr></thead>
@@ -437,11 +434,44 @@ const WholesalePortal = () => {
                 </tbody>
               </table>
             </div>
-
             <div className="p-6 bg-primary/5 border-t border-border flex flex-col items-end space-y-1">
               <p className="text-sm font-bold">Total Closing Balance</p>
               <p className="text-3xl font-black text-primary underline underline-offset-4 decoration-primary/30">UGX {wholesaler?.credit_balance.toLocaleString()}</p>
-              <p className="text-[10px] text-muted-foreground italic">Thank you for your partnership.</p>
+            </div>
+          </div>
+        )}
+
+        {/* Marketing Modal */}
+        {showMarketing && (
+          <div className="fixed inset-0 bg-black/70 backdrop-blur-md z-[100] flex items-center justify-center p-4 animate-in fade-in duration-500">
+            <div className="bg-card border-2 border-primary/20 rounded-[2.5rem] w-full max-w-lg shadow-2xl relative overflow-hidden group">
+              <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-primary via-blue-500 to-primary" />
+              <button onClick={() => setShowMarketing(false)} className="absolute top-6 right-6 h-10 w-10 rounded-full bg-muted/50 flex items-center justify-center hover:bg-destructive hover:text-white transition-all z-10"><X className="h-5 w-5" /></button>
+              
+              <div className="p-8 md:p-12 space-y-8">
+                <div className="flex flex-col items-center text-center space-y-4">
+                  <div className="h-20 w-20 bg-primary/10 rounded-[2rem] flex items-center justify-center rotate-6 group-hover:rotate-12 transition-transform duration-500 shadow-inner">
+                    <Smartphone className="h-10 w-10 text-primary" />
+                  </div>
+                  <div>
+                    <Badge className="mb-2 bg-primary/10 text-primary border-none hover:bg-primary/20">Custom Solutions</Badge>
+                    <h2 className="text-3xl font-black tracking-tight leading-tight">Want a custom system like this?</h2>
+                    <p className="text-muted-foreground mt-3 text-lg">We build powerful, professional management systems tailored for your business.</p>
+                  </div>
+                </div>
+
+                <div className="bg-muted/30 rounded-3xl p-6 space-y-4 border border-border/50">
+                  <div className="flex items-center gap-4">
+                    <div className="h-12 w-12 bg-background rounded-2xl flex items-center justify-center shadow-sm"><User className="h-6 w-6 text-primary" /></div>
+                    <div><p className="text-[10px] font-bold uppercase text-muted-foreground">Developer</p><p className="font-bold text-lg">TennaHub Technologies Ltd</p></div>
+                  </div>
+                  <Button className="w-full h-16 text-xl font-bold rounded-2xl gap-3 shadow-xl shadow-primary/20" onClick={() => window.open("tel:+256745368426", "_self")}>
+                    <MessageSquare className="h-6 w-6" /> Contact Us Now
+                  </Button>
+                </div>
+                
+                <div className="text-center"><p className="text-sm font-medium text-muted-foreground">Call/WhatsApp: <span className="text-foreground font-black">+256 745 368 426</span></p></div>
+              </div>
             </div>
           </div>
         )}
@@ -450,35 +480,24 @@ const WholesalePortal = () => {
         {selectedReceipt && (
           <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-auto">
             <div className="bg-white dark:bg-slate-900 rounded-3xl w-full max-w-md shadow-2xl p-8 relative">
-              <button onClick={() => setSelectedReceipt(null)} className="absolute top-4 right-4 h-8 w-8 rounded-full bg-muted flex items-center justify-center hover:bg-destructive hover:text-white transition-all"><Trash2 className="h-4 w-4" /></button>
-              
+              <button onClick={() => setSelectedReceipt(null)} className="absolute top-4 right-4 h-8 w-8 rounded-full bg-muted flex items-center justify-center hover:bg-destructive hover:text-white transition-all"><X className="h-4 w-4" /></button>
               <div className="text-center space-y-4 border-b border-border pb-6">
                  <div className="h-12 w-12 bg-primary/10 rounded-2xl flex items-center justify-center mx-auto"><Receipt className="h-6 w-6 text-primary" /></div>
                  <div><h2 className="text-2xl font-black">Digital Receipt</h2><p className="text-xs text-muted-foreground">Order #{selectedReceipt.id.slice(0, 8)}</p></div>
               </div>
-
               <div className="py-6 space-y-4">
                 <div className="flex justify-between text-xs"><span className="text-muted-foreground">Date:</span><span className="font-bold">{new Date(selectedReceipt.created_at).toLocaleString()}</span></div>
                 <div className="flex justify-between text-xs"><span className="text-muted-foreground">Payment:</span><Badge variant="secondary" className="uppercase text-[9px]">{selectedReceipt.payment_method}</Badge></div>
-                
                 <div className="space-y-2 mt-4">
                   <p className="text-[10px] font-bold text-muted-foreground uppercase border-b border-border pb-1">Items</p>
                   {selectedReceipt.order_items?.map((item: any) => (
-                    <div key={item.id} className="flex justify-between text-xs">
-                      <span>{item.quantity}x {item.medicines?.name}</span>
-                      <span className="font-bold">UGX {(item.unit_price * item.quantity).toLocaleString()}</span>
-                    </div>
+                    <div key={item.id} className="flex justify-between text-xs"><span>{item.quantity}x {item.medicines?.name}</span><span className="font-bold">UGX {(item.unit_price * item.quantity).toLocaleString()}</span></div>
                   ))}
                 </div>
               </div>
-
-              <div className="border-t-2 border-dashed border-border pt-6 flex justify-between items-center">
-                <span className="text-lg font-black uppercase">Grand Total</span>
-                <span className="text-2xl font-black text-primary">UGX {selectedReceipt.total.toLocaleString()}</span>
-              </div>
-
+              <div className="border-t-2 border-dashed border-border pt-6 flex justify-between items-center"><span className="text-lg font-black uppercase">Grand Total</span><span className="text-2xl font-black text-primary">UGX {selectedReceipt.total.toLocaleString()}</span></div>
               <div className="mt-8 text-center"><p className="text-[10px] text-muted-foreground">Powered by TennaHub Technologies Ltd</p></div>
-              <Button className="w-full mt-6" onClick={() => window.print()}>Download PDF / Print</Button>
+              <Button className="w-full mt-6" onClick={() => window.print()}>Print Receipt</Button>
             </div>
           </div>
         )}
