@@ -774,6 +774,15 @@ const POSPage = () => {
     }
     if (cart.length === 0) return;
 
+    // Normalize phone numbers to +256 format before storing
+    const normalizedPhone = normalizeUgPhone(customer.phone);
+    const normalizedPayPhone = customer.payment_phone ? normalizeUgPhone(customer.payment_phone) : "";
+    if (normalizedPhone !== customer.phone || normalizedPayPhone !== customer.payment_phone) {
+      setCustomer({ ...customer, phone: normalizedPhone, payment_phone: normalizedPayPhone });
+    }
+    customer.phone = normalizedPhone;
+    customer.payment_phone = normalizedPayPhone;
+
     const hasControlled = cart.some(i => i.product.requires_prescription);
     if (hasControlled && !doctorLicense.trim()) {
       toast.error("Doctor's License Number is required for prescription items");
