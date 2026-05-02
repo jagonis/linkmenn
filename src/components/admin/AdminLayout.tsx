@@ -1,12 +1,11 @@
 import { ReactNode, useState, useEffect } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard, Package, ShoppingBag, FileText, LogOut, Settings, X,
   Menu, ShoppingCart, Users, Eye, BarChart3, History, Pill,
   BookOpen, AlertTriangle, Layers, Truck, PackagePlus,
   Wifi, WifiOff, Maximize, Minimize, MessageCircle, Lock
 } from "lucide-react";
-// Button not needed in layout
 import { useAuth } from "@/contexts/AuthContext";
 import logo from "@/assets/marvid-logo.png";
 import ThemeToggle from "@/components/ThemeToggle";
@@ -47,6 +46,7 @@ interface AdminLayoutProps {
 
 const AdminLayout = ({ children, title, subtitle, actions }: AdminLayoutProps) => {
   const location = useLocation();
+  const navigate = useNavigate();
   const { signOut } = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -67,6 +67,28 @@ const AdminLayout = ({ children, title, subtitle, actions }: AdminLayoutProps) =
       document.removeEventListener("fullscreenchange", onFsChange);
     };
   }, []);
+
+  // Global Keyboard Shortcuts
+  useEffect(() => {
+    const handleGlobalShortcuts = (e: KeyboardEvent) => {
+      // Alt + N: New Product (Global)
+      if (e.altKey && e.key === "n") {
+        e.preventDefault();
+        navigate("/admin/inventory?action=new");
+      }
+      
+      // Quick jump to modules using number keys
+      if (e.altKey && e.key >= "0" && e.key <= "9") {
+        const item = navItems.find(i => i.shortcut === e.key);
+        if (item) {
+          e.preventDefault();
+          navigate(item.path);
+        }
+      }
+    };
+    window.addEventListener("keydown", handleGlobalShortcuts);
+    return () => window.removeEventListener("keydown", handleGlobalShortcuts);
+  }, [navigate]);
 
   const toggleFullscreen = () => {
     if (document.fullscreenElement) {

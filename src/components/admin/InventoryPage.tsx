@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { useSearchParams } from "react-router-dom";
 import CsvImportDialog from "./CsvImportDialog";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -75,6 +76,8 @@ const InventoryPage = () => {
   const [existingImageUrl, setExistingImageUrl] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [importOpen, setImportOpen] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [selectedIndex, setSelectedIndex] = useState(-1);
 
   const fetchData = async () => {
     setLoading(true);
@@ -89,29 +92,66 @@ const InventoryPage = () => {
 
   useEffect(() => { fetchData(); }, []);
   
-  // Shortcuts
+  // Auto-open if query param is set
+  useEffect(() => {
+    if (searchParams.get("action") === "new") {
+      openAdd();
+      // Remove the param so it doesn't re-open on refresh
+      setSearchParams({}, { replace: true });
+    }
+  }, [searchParams]);
+  
+  // Shortcuts & Navigation
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Alt + N: New Product
+      const target = e.target as HTMLElement;
+      const isInput = target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT";
+      
+      // Global/Generic shortcuts
       if (e.altKey && e.key === "n") {
         e.preventDefault();
         openAdd();
+        return;
       }
-      // Alt + I: Import
       if (e.altKey && e.key === "i") {
         e.preventDefault();
         setImportOpen(true);
+        return;
       }
-      // Ctrl + F: Search
       if (e.ctrlKey && e.key === "f") {
         e.preventDefault();
         const searchInput = document.querySelector('input[placeholder*="Search"]') as HTMLInputElement;
         searchInput?.focus();
+        return;
+      }
+
+      // List Navigation (Only if not in an input field)
+      if (!isInput && !dialogOpen && !importOpen) {
+        if (e.key === "ArrowDown") {
+          e.preventDefault();
+          setSelectedIndex(prev => (prev < filtered.length - 1 ? prev + 1 : prev));
+          // Scroll into view logic
+          setTimeout(() => {
+            document.querySelector(`[data-index="${selectedIndex + 1}"]`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+          }, 0);
+        } else if (e.key === "ArrowUp") {
+          e.preventDefault();
+          setSelectedIndex(prev => (prev > 0 ? prev - 1 : prev));
+          setTimeout(() => {
+            document.querySelector(`[data-index="${selectedIndex - 1}"]`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+          }, 0);
+        } else if (e.key === "Enter" && selectedIndex >= 0) {
+          e.preventDefault();
+          openEdit(filtered[selectedIndex]);
+        } else if (e.key === "Delete" && selectedIndex >= 0) {
+          e.preventDefault();
+          handleDelete(filtered[selectedIndex].id);
+        }
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [products]);
+  }, [products, filtered, selectedIndex, dialogOpen, importOpen]);
 
   const openAdd = () => {
     setEditingId(null);
@@ -344,10 +384,15 @@ const InventoryPage = () => {
           <p className="col-span-full text-center py-8 text-muted-foreground">Loading...</p>
         ) : filtered.length === 0 ? (
           <p className="col-span-full text-center py-8 text-muted-foreground">No products found</p>
-        ) : filtered.map((p) => {
+        ) : filtered.map((p, idx) => {
           const sl = stockLevel(p.stock);
+          const isSelected = idx === selectedIndex;
           return (
-            <div key={p.id} className="bg-card rounded-xl border border-border overflow-hidden group hover:shadow-md transition-shadow">
+            <div 
+              key={p.id} 
+              data-index={idx}
+              className={`bg-card rounded-xl border overflow-hidden group hover:shadow-md transition-all ${isSelected ? "ring-2 ring-primary border-primary bg-primary/5 shadow-lg scale-[1.02] z-10" : "border-border"}`}
+            >
               <div className="aspect-[4/3] bg-muted flex items-center justify-center relative">
                 {p.image_url ? (
                   <img src={p.image_url} alt={p.name} className="w-full h-full object-cover" />
