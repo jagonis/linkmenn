@@ -151,10 +151,46 @@ const AdminAIAssistant = () => {
     saveSessionState(STORAGE_KEY, [INITIAL_MSG]);
   };
 
+  const [tapCount, setTapCount] = useState(0);
+  const [isVisible, setIsVisible] = useState(false);
+  const lastTapRef = useRef(0);
+
+  // Triple-tap logic to show the button on mobile
+  useEffect(() => {
+    const handleGlobalClick = (e: MouseEvent | TouchEvent) => {
+      // Don't count taps on the assistant itself if it's already open
+      if (isOpen) return;
+
+      const now = Date.now();
+      // If tap is within 500ms of previous tap
+      if (now - lastTapRef.current < 500) {
+        setTapCount(prev => {
+          const next = prev + 1;
+          if (next >= 3) {
+            setIsVisible(true);
+            return 0;
+          }
+          return next;
+        });
+      } else {
+        setTapCount(1);
+      }
+      lastTapRef.current = now;
+    };
+
+    window.addEventListener("click", handleGlobalClick);
+    return () => window.removeEventListener("click", handleGlobalClick);
+  }, [isOpen]);
+
   // Strip action blocks from display
   const cleanContent = (text: string) => text.replace(/```action\s*\n?[\s\S]*?```/g, "").trim();
 
   const chatWidth = isExpanded ? "w-[560px]" : "w-[380px]";
+
+  // Only hide by default on mobile (md breakpoint is 768px)
+  const showButton = isVisible || window.innerWidth >= 768;
+
+  if (!showButton && !isOpen) return null;
 
   return (
     <div className="fixed bottom-5 right-5 z-50">
