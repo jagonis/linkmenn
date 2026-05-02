@@ -90,6 +90,14 @@ const InventoryPage = () => {
     setLoading(false);
   };
 
+  const filtered = products.filter((p) => {
+    const matchSearch = p.name.toLowerCase().includes(search.toLowerCase()) ||
+      (p.batch_number || "").toLowerCase().includes(search.toLowerCase()) ||
+      (p.product_code || "").toLowerCase().includes(search.toLowerCase());
+    const matchCat = !filterCategory || p.category_id === filterCategory;
+    return matchSearch && matchCat;
+  });
+
   useEffect(() => { fetchData(); }, []);
   
   // Auto-open if query param is set
@@ -313,13 +321,6 @@ const InventoryPage = () => {
     return { color: "bg-success", label: "In stock", pct: Math.min(100, stock) };
   };
 
-  const filtered = products.filter((p) => {
-    const matchSearch = p.name.toLowerCase().includes(search.toLowerCase()) ||
-      (p.batch_number || "").toLowerCase().includes(search.toLowerCase()) ||
-      (p.product_code || "").toLowerCase().includes(search.toLowerCase());
-    const matchCat = !filterCategory || p.category_id === filterCategory;
-    return matchSearch && matchCat;
-  });
 
   const getCategoryName = (id: string | null) =>
     categories.find((c) => c.id === id)?.name || "—";
