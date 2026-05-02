@@ -997,11 +997,18 @@ const POSPage = () => {
       }));
       if (prescriptionInserts.length > 0) await supabase.from("order_prescriptions").insert(prescriptionInserts as any);
 
-      // 6. UI Wrap-up
+      // 6. UI Wrap-up & Snapshots for Accounting
       const cartSnapshot = [...cart];
       const openingForReceipt = manualOpen !== null ? manualOpen : (selectedCreditBalance ?? 0);
       const roundingSnapshot = roundingAdjustment;
-      printReceipt(order.id, customer.name, cartSnapshot, total, customer.payment_method, creditToApply, amountDue, openingForReceipt, lastPaymentInfo, {}, customerType, saleDate, saleTime, roundingSnapshot);
+      const totalSnapshot = total;
+      const rawTotalSnapshot = rawTotal;
+      const amountDueSnapshot = amountDue;
+      const creditToApplySnapshot = creditToApply;
+      const payMethodSnapshot = customer.payment_method;
+      const customerNameSnapshot = customer.name;
+
+      printReceipt(order.id, customerNameSnapshot, cartSnapshot, totalSnapshot, payMethodSnapshot, creditToApplySnapshot, amountDueSnapshot, openingForReceipt, lastPaymentInfo, {}, customerType, saleDate, saleTime, roundingSnapshot);
       
       toast.success(`Order #${order.id.slice(0, 8)} completed!`);
       setCart([]); setCheckoutOpen(false); setSubmitting(false); checkoutInFlightRef.current = false;
@@ -1013,17 +1020,26 @@ const POSPage = () => {
       (async () => {
         try {
           const vn = `SV-${order.id.slice(0, 8).toUpperCase()}`;
-          const { data: v } = await supabase.from("journals").insert({ voucher_number: vn, voucher_type: "sales", party_name: customer.name, total_amount: total, reference_id: order.id, voucher_date: saleDatetime, created_by: user!.id } as any).select().single();
+          const { data: v } = await supabase.from("journals").insert({ 
+            voucher_number: vn, 
+            voucher_type: "sales", 
+            party_name: customerNameSnapshot, 
+            total_amount: totalSnapshot, 
+            reference_id: order.id, 
+            voucher_date: saleDatetime, 
+            created_by: user!.id 
+          } as any).select().single();
+
           if (v) {
             await supabase.from("journal_lines").insert([
-              { journal_id: v.id, account_name: "Cash/Bank", account_type: "asset", debit: customer.payment_method === "credit" ? 0 : amountDue, credit: 0, entry_date: saleDatetime },
-              { journal_id: v.id, account_name: "Sales Revenue", account_type: "income", debit: 0, credit: rawTotal, entry_date: saleDatetime },
-              { journal_id: v.id, account_name: "Rounding Adjustments", account_type: "expense", debit: roundingAdjustment < 0 ? Math.abs(roundingAdjustment) : 0, credit: roundingAdjustment > 0 ? roundingAdjustment : 0, entry_date: saleDatetime },
-              { journal_id: v.id, account_name: "Accounts Receivable", account_type: "asset", debit: customer.payment_method === "credit" ? total : 0, credit: creditToApply, entry_date: saleDatetime }
+              { journal_id: v.id, account_name: "Cash/Bank", account_type: "asset", debit: payMethodSnapshot === "credit" ? 0 : amountDueSnapshot, credit: 0, entry_date: saleDatetime },
+              { journal_id: v.id, account_name: "Sales Revenue", account_type: "income", debit: 0, credit: rawTotalSnapshot, entry_date: saleDatetime },
+              { journal_id: v.id, account_name: "Rounding Adjustments", account_type: "other", debit: roundingSnapshot < 0 ? Math.abs(roundingSnapshot) : 0, credit: roundingSnapshot > 0 ? roundingSnapshot : 0, entry_date: saleDatetime },
+              { journal_id: v.id, account_name: "Accounts Receivable", account_type: "asset", debit: payMethodSnapshot === "credit" ? totalSnapshot : 0, credit: creditToApplySnapshot, entry_date: saleDatetime }
             ] as any);
           }
           const ic = cartSnapshot.reduce((s, i) => s + i.quantity, 0);
-          await supabase.from("notifications").insert({ type: "sale", title: "New sale completed", message: `${customer.name || "Walk-in"} • ${ic} items • UGX ${Math.round(total).toLocaleString()}`, related_order_id: order.id });
+          await supabase.from("notifications").insert({ type: "sale", title: "New sale completed", message: `${customerNameSnapshot || "Walk-in"} • ${ic} items • UGX ${Math.round(totalSnapshot).toLocaleString()}`, related_order_id: order.id });
           const { data: p } = await supabase.from("medicines").select("*").eq("is_active", true).order("name");
           if (p) setProducts(p as Product[]);
         } catch (e) { console.warn("Background tasks failed", e); }
