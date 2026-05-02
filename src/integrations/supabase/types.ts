@@ -167,6 +167,33 @@ export type Database = {
         }
         Relationships: []
       }
+      chart_of_accounts: {
+        Row: {
+          code: string
+          created_at: string
+          id: string
+          is_active: boolean | null
+          name: string
+          type: string
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          id?: string
+          is_active?: boolean | null
+          name: string
+          type: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean | null
+          name?: string
+          type?: string
+        }
+        Relationships: []
+      }
       chat_conversations: {
         Row: {
           channel: string | null
@@ -330,6 +357,8 @@ export type Database = {
           id: string
           last_purchase_date: string | null
           notes: string | null
+          portal_pin: string | null
+          portal_slug: string | null
           total_paid: number | null
           total_purchases: number | null
           total_spent: number | null
@@ -345,6 +374,8 @@ export type Database = {
           id?: string
           last_purchase_date?: string | null
           notes?: string | null
+          portal_pin?: string | null
+          portal_slug?: string | null
           total_paid?: number | null
           total_purchases?: number | null
           total_spent?: number | null
@@ -360,6 +391,8 @@ export type Database = {
           id?: string
           last_purchase_date?: string | null
           notes?: string | null
+          portal_pin?: string | null
+          portal_slug?: string | null
           total_paid?: number | null
           total_purchases?: number | null
           total_spent?: number | null
@@ -374,6 +407,57 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      day_closures: {
+        Row: {
+          actual_cash: number | null
+          bank_allocation: number | null
+          cash_drawer_allocation: number | null
+          closure_date: string
+          created_at: string
+          expected_cash: number | null
+          expenses_paid: number | null
+          id: string
+          momo_allocation: number | null
+          notes: string | null
+          opening_balance: number | null
+          receivables_collected: number | null
+          sales_cash: number | null
+          variance: number | null
+        }
+        Insert: {
+          actual_cash?: number | null
+          bank_allocation?: number | null
+          cash_drawer_allocation?: number | null
+          closure_date?: string
+          created_at?: string
+          expected_cash?: number | null
+          expenses_paid?: number | null
+          id?: string
+          momo_allocation?: number | null
+          notes?: string | null
+          opening_balance?: number | null
+          receivables_collected?: number | null
+          sales_cash?: number | null
+          variance?: number | null
+        }
+        Update: {
+          actual_cash?: number | null
+          bank_allocation?: number | null
+          cash_drawer_allocation?: number | null
+          closure_date?: string
+          created_at?: string
+          expected_cash?: number | null
+          expenses_paid?: number | null
+          id?: string
+          momo_allocation?: number | null
+          notes?: string | null
+          opening_balance?: number | null
+          receivables_collected?: number | null
+          sales_cash?: number | null
+          variance?: number | null
+        }
+        Relationships: []
       }
       employees: {
         Row: {
@@ -1260,6 +1344,7 @@ export type Database = {
           phone: string | null
           reuse_count: number | null
           sale_date: string | null
+          source: string | null
           status: string | null
           total: number | null
           updated_at: string
@@ -1278,6 +1363,7 @@ export type Database = {
           phone?: string | null
           reuse_count?: number | null
           sale_date?: string | null
+          source?: string | null
           status?: string | null
           total?: number | null
           updated_at?: string
@@ -1296,6 +1382,7 @@ export type Database = {
           phone?: string | null
           reuse_count?: number | null
           sale_date?: string | null
+          source?: string | null
           status?: string | null
           total?: number | null
           updated_at?: string
@@ -1525,6 +1612,41 @@ export type Database = {
           },
         ]
       }
+      portal_notifications: {
+        Row: {
+          created_at: string | null
+          id: string
+          is_read: boolean | null
+          message: string
+          title: string
+          wholesaler_id: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          is_read?: boolean | null
+          message: string
+          title: string
+          wholesaler_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          is_read?: boolean | null
+          message?: string
+          title?: string
+          wholesaler_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portal_notifications_wholesaler_id_fkey"
+            columns: ["wholesaler_id"]
+            isOneToOne: false
+            referencedRelation: "customer_credits"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       prescription_rules: {
         Row: {
           age_max: number | null
@@ -1571,6 +1693,44 @@ export type Database = {
             columns: ["product_id"]
             isOneToOne: false
             referencedRelation: "medicines"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      product_requests: {
+        Row: {
+          admin_note: string | null
+          created_at: string | null
+          id: string
+          item_name: string
+          quantity: string | null
+          status: string | null
+          wholesaler_id: string | null
+        }
+        Insert: {
+          admin_note?: string | null
+          created_at?: string | null
+          id?: string
+          item_name: string
+          quantity?: string | null
+          status?: string | null
+          wholesaler_id?: string | null
+        }
+        Update: {
+          admin_note?: string | null
+          created_at?: string | null
+          id?: string
+          item_name?: string
+          quantity?: string | null
+          status?: string | null
+          wholesaler_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_requests_wholesaler_id_fkey"
+            columns: ["wholesaler_id"]
+            isOneToOne: false
+            referencedRelation: "customer_credits"
             referencedColumns: ["id"]
           },
         ]
