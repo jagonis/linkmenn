@@ -427,6 +427,50 @@ const SalesHistoryPage = () => {
           <Input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} className="w-36" />
           <span className="text-muted-foreground text-sm">to</span>
           <Input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} className="w-36" />
+          
+          <div className="flex gap-1">
+            <Button 
+              variant="outline" 
+              size="sm" 
+              className="h-8 text-[10px] px-2"
+              onClick={() => {
+                const today = new Date().toISOString().split('T')[0];
+                setDateFrom(today);
+                setDateTo(today);
+              }}
+            >
+              Today
+            </Button>
+            <Button 
+              variant="outline" 
+              size="sm" 
+              className="h-8 text-[10px] px-2"
+              onClick={() => {
+                const yesterday = new Date();
+                yesterday.setDate(yesterday.getDate() - 1);
+                const yStr = yesterday.toISOString().split('T')[0];
+                setDateFrom(yStr);
+                setDateTo(yStr);
+              }}
+            >
+              Yesterday
+            </Button>
+            <Button 
+              variant="outline" 
+              size="sm" 
+              className="h-8 text-[10px] px-2"
+              onClick={() => {
+                const end = new Date().toISOString().split('T')[0];
+                const start = new Date();
+                start.setDate(start.getDate() - 7);
+                setDateFrom(start.toISOString().split('T')[0]);
+                setDateTo(end);
+              }}
+            >
+              Last 7d
+            </Button>
+          </div>
+
           <div className="relative flex-1 min-w-[180px]">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input placeholder="Search sales..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />
