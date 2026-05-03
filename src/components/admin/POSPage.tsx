@@ -889,6 +889,9 @@ const POSPage = () => {
       let preservedPurchaseAt: string | null = null;
       let preservedPaymentAt: string | null = null;
 
+      const manualOpen = manualOpeningBalance.trim() !== "" ? Number(manualOpeningBalance) : null;
+      const manualClose = manualClosingBalance.trim() !== "" ? Number(manualClosingBalance) : null;
+
       // 1. Handle Editing (Reverse previous effects)
       if (currentOrderId) {
         const { data: oldItems } = await supabase.from("order_items").select("product_id, quantity").eq("order_id", currentOrderId);
@@ -956,8 +959,6 @@ const POSPage = () => {
       }
 
       // 4. Balance and Customer (Main thread)
-      const manualOpen = manualOpeningBalance.trim() !== "" ? Number(manualOpeningBalance) : null;
-      const manualClose = manualClosingBalance.trim() !== "" ? Number(manualClosingBalance) : null;
       const { data: records } = await supabase.from("customer_credits").select("*").or(`customer_phone.eq.${normalizedPhone},customer_name.eq."${customer.name}"`);
       const existing = records?.find(c => c.customer_phone === normalizedPhone) || records?.[0];
 
