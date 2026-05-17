@@ -8,13 +8,25 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import Navbar from "@/components/Navbar";
 
-const UGANDAN_DISTRICTS = [
-  "Kampala", "Wakiso", "Mukono", "Jinja", "Mbale", "Gulu", "Lira", "Mbarara",
-  "Kabale", "Fort Portal", "Masaka", "Entebbe", "Arua", "Soroti", "Tororo",
-  "Iganga", "Mityana", "Lugazi", "Hoima", "Masindi", "Kasese", "Ntungamo",
-  "Bushenyi", "Pallisa", "Busia", "Kabalore", "Mpigi", "Luwero", "Kayunga",
-  "Nakasongola", "Kiboga", "Kibaale", "Bundibugyo", "Kabarole", "Rukungiri"
-].sort();
+const UGANDAN_DISTRICTS = Array.from(new Set([
+  "Kampala", "Wakiso", "Mukono", "Jinja", "Mbarara", "Gulu", "Lira",
+  "Mbale", "Fort Portal", "Masaka", "Entebbe", "Arua", "Soroti", "Kabale",
+  "Tororo", "Busia", "Iganga", "Luweero", "Kayunga", "Mpigi", "Butambala",
+  "Gomba", "Mityana", "Mubende", "Kiboga", "Kyankwanzi", "Nakaseke", "Nakasongola",
+  "Kyenjojo", "Kyegegwa", "Kamwenge", "Bundibugyo", "Ntoroko", "Kasese", "Hoima",
+  "Masindi", "Buliisa", "Kiryandongo", "Kibaale", "Kagadi", "Kakumiro", "Ibanda",
+  "Isingiro", "Kiruhura", "Lyantonde", "Bushenyi", "Buhweju", "Mitooma", "Sheema",
+  "Rubirizi", "Kanungu", "Kisoro", "Rukungiri", "Ntungamo", "Kabale", "Rubanda",
+  "Rukiga", "Adjumani", "Agago", "Alebtong", "Amolatar", "Amudat", "Amuru",
+  "Apac", "Budaka", "Bududa", "Bugiri", "Bukedea", "Bukomansimbi", "Bukwo",
+  "Bulambuli", "Busia", "Butaleja", "Buvuma", "Buyende", "Dokolo", "Gulu",
+  "Iganga", "Jinja", "Kaabong", "Kalangala", "Kaliro", "Kalungu", "Kamuli",
+  "Kapchorwa", "Katakwi", "Kibuku", "Kiryandongo", "Kitgum", "Koboko", "Kole",
+  "Kotido", "Kumi", "Kween", "Kyotera", "Lamwo", "Lwengo", "Manafwa", "Maracha",
+  "Mayuge", "Mbale", "Moyo", "Mubende", "Namayingo", "Namisindwa", "Namutumba",
+  "Napak", "Nebbi", "Ngora", "Nwoya", "Obongi", "Omoro", "Otuke", "Oyam",
+  "Pader", "Pakwach", "Pallisa", "Rakai", "Sembabule", "Sironko", "Yumbe", "Zombo"
+])).sort();
 
 const steps = [
   { label: "Details", icon: User },
@@ -38,6 +50,27 @@ const Checkout = () => {
     paymentPhone: "",
     notes: "",
   });
+
+  // Load saved customer details on mount
+  useEffect(() => {
+    const saved = localStorage.getItem("linkmenn_customer_details");
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        setForm(prev => ({ ...prev, ...parsed }));
+      } catch (e) {}
+    }
+  }, []);
+
+  // Save customer details whenever they change
+  useEffect(() => {
+    const { customerName, phone, district, address } = form;
+    if (customerName || phone || district || address) {
+      localStorage.setItem("linkmenn_customer_details", JSON.stringify({
+        customerName, phone, district, address
+      }));
+    }
+  }, [form.customerName, form.phone, form.district, form.address]);
 
   const updateForm = (field: string, value: string) => {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -208,17 +241,19 @@ const Checkout = () => {
                 <h2 className="text-lg font-bold mb-4">Delivery Address</h2>
                 <div>
                   <label className="text-sm font-medium mb-1 block">District</label>
-                  <select
+                  <input
+                    list="district-options"
                     value={form.district}
                     onChange={(e) => updateForm("district", e.target.value)}
                     className="w-full h-11 px-4 rounded-lg border border-input bg-background text-sm outline-none focus:ring-2 focus:ring-ring"
+                    placeholder="Select or type district..."
                     required
-                  >
-                    <option value="">Select district...</option>
+                  />
+                  <datalist id="district-options">
                     {UGANDAN_DISTRICTS.map((d) => (
-                      <option key={d} value={d}>{d}</option>
+                      <option key={d} value={d} />
                     ))}
-                  </select>
+                  </datalist>
                 </div>
                 <div>
                   <label className="text-sm font-medium mb-1 block">Street Address / Landmark</label>

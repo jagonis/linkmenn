@@ -1210,6 +1210,7 @@ const POSPage = () => {
             }).join("")}
           </div>`;
         })()}
+        ${receiptRounding !== 0 ? `<div class="item-row"><span class="item-name">Rounding / Adjustment</span><span class="item-qty"></span><span class="item-unit-price"></span><span class="item-price" style="color: ${receiptRounding > 0 ? '#b91c1c' : '#15803d'}">UGX ${receiptRounding > 0 ? "+" : ""}${receiptRounding.toLocaleString()}</span></div>` : ""}
         <div class="total-section">
           <span class="total-label">TOTAL</span>
           <span class="total-value">UGX ${total.toLocaleString()}</span>
